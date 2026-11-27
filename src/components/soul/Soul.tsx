@@ -13,5 +13,5 @@ export function Soul({ size = 30, mood = "idle" }: SoulProps) {
   const { settings } = useSettings();
   const { enabled, speed } = settings.animations;
 
-  return <Ghost size={size} mood={mood} animated={enabled} speed={speed} />;
+  return <Ghost size={size} mood={mood} animated={enabled} speed={speed} followCursor={settings.mascot.followCursor} />;
 }

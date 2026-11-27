@@ -23,7 +23,7 @@ export function MascotCard({ mood }: { mood: GhostMood }) {
 
   return (
     <section className="col-span-2 flex flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-2xl">
-      <Ghost size={GHOST_SIZE} mood={mood} animated={enabled} speed={speed} />
+      <Ghost size={GHOST_SIZE} mood={mood} animated={enabled} speed={speed} followCursor={settings.mascot.followCursor} />
       <p className="text-xs font-medium text-white/60">{CAPTION[mood]}</p>
     </section>
   );
