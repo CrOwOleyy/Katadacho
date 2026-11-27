@@ -52,10 +52,11 @@ export function useCursorGaze(ref: RefObject<Element | null>, enabled: boolean, 
       frame = requestAnimationFrame(refresh);
     };
 
-    const appWindow = getCurrentWindow();
     const poll = async () => {
       if (document.hidden || Date.now() - localAt < LOCAL_PRIORITY_MS) return;
       try {
+        // Inside the try: outside Tauri (screenshot page) there is no window to ask.
+        const appWindow = getCurrentWindow();
         const [screen, origin, scale] = await Promise.all([
           cursorPosition(),
           appWindow.innerPosition(),
