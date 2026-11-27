@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useCursorGaze } from "../../hooks/useCursorGaze";
 import { Accessories } from "./Accessories";
 import { Body } from "./Body";
 import { Face } from "./Face";
@@ -9,6 +10,8 @@ import { Spring } from "./Spring";
 
 const VIEW_WIDTH = 100;
 const VIEW_HEIGHT = 128;
+/** Height of the eyes in the drawing, as a share of its height. */
+const EYE_RATIO = 42 / VIEW_HEIGHT;
 /** Sous cette hauteur en pixels, on passe à la version simplifiée (moins de détails). */
 const MINI_THRESHOLD = 40;
 const BLINK_MIN_MS = 2500;
@@ -123,10 +126,13 @@ export interface GhostProps {
   speed?: number;
   /** Regard imposé de l'extérieur (par exemple vers la souris). Prioritaire sur les actions au repos. */
   look?: { x: number; y: number };
+  /** The eyes follow the mouse pointer. */
+  followCursor?: boolean;
   className?: string;
 }
 
-export function Ghost({ size = 64, mood = "idle", animated = true, speed = 1, look, className }: GhostProps) {
+export function Ghost({ size = 64, mood = "idle", animated = true, speed = 1, look, followCursor = false, className }: GhostProps) {
+  const svgRef = useRef<SVGSVGElement>(null);
   const mini = size < MINI_THRESHOLD;
   const blinking = useBlink(animated && BLINKING_MOODS.includes(mood));
   const { action, key: actionKey } = useIdleAction(animated && mood === "idle");
@@ -141,10 +147,13 @@ export function Ghost({ size = 64, mood = "idle", animated = true, speed = 1, lo
   // Balancement léger autour du bas du ressort, plus marqué quand il dort.
   const sway = sleepy ? 4 : excited ? 0 : 2.5;
 
-  const gaze = look ?? (action ? LOOK[action] : { x: 0, y: 0 });
+  // Closed eyes have nothing to follow.
+  const cursorGaze = useCursorGaze(svgRef, followCursor && animated && mood !== "sleepy", EYE_RATIO);
+  const gaze = look ?? cursorGaze ?? (action ? LOOK[action] : { x: 0, y: 0 });
 
   return (
     <svg
+      ref={svgRef}
       viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
       width={(size * VIEW_WIDTH) / VIEW_HEIGHT}
       height={size}
