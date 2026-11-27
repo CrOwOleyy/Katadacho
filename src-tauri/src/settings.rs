@@ -155,6 +155,8 @@ pub struct MascotSettings {
     pub night_start_hour: u32,
     /// Heure de fin de la nuit (0 à 23).
     pub night_end_hour: u32,
+    /// The ghost's eyes follow the mouse pointer.
+    pub follow_cursor: bool,
 }
 
 impl Default for MascotSettings {
@@ -166,6 +168,7 @@ impl Default for MascotSettings {
             sleep_at_night: true,
             night_start_hour: 23,
             night_end_hour: 7,
+            follow_cursor: true,
         }
     }
 }

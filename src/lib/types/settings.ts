@@ -46,6 +46,7 @@ export interface MascotSettings {
   sleepAtNight: boolean;
   nightStartHour: number;
   nightEndHour: number;
+  followCursor: boolean;
 }
 
 export interface Settings {
