@@ -161,6 +161,17 @@ Download the latest version from the [Releases](https://github.com/CrOwOleyy/Kat
 The installers are not code-signed yet, so Windows SmartScreen may warn about an unknown publisher on first
 launch: choose **More info**, then **Run anyway**.
 
+### Updates
+
+Katadacho checks for a new version at startup and every 6 hours, and tells you in the island when one is
+out. Install it from **Settings, Updates**: the app downloads it, checks its signature and restarts. Pick a
+channel there too:
+
+- **Stable:** official releases only.
+- **Beta:** a new test version each time the code changes, plus every official release. They may have bugs.
+
+Updates start with the version after 0.1.0: if you run 0.1.0, install the next version by hand once.
+
 ## Building from source
 
 ### Requirements
@@ -251,7 +262,8 @@ on Linux: a SQLite database (clipboard history and settings), copied images, and
   in Settings.
 - **Network calls:** the speed test contacts `speed.cloudflare.com` when you run it. On Linux, when a
   player publishes its album art as a web address (Spotify does), the cover is downloaded from there.
-  Nothing else leaves your machine.
+  The update check downloads a small file from GitHub (it can be turned off in Settings). Nothing else
+  leaves your machine.
 
 ## Architecture
 

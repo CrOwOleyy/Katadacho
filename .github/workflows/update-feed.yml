@@ -1,0 +1,34 @@
+# Offers a published release to the installed apps. The app reads its channel's feed from the
+# `updater` release: stable.json for official releases, beta.json for pre-releases and official
+# releases alike, so Beta users also get every official version. A feed only moves forward.
+name: Update feed
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-feed
+
+jobs:
+  publish:
+    name: Point the feeds to ${{ github.event.release.tag_name }}
+    if: github.event.release.tag_name != 'updater'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+      PRERELEASE: ${{ github.event.release.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update the feeds
+        run: |
+          if [ "$PRERELEASE" = "true" ]; then
+            .github/scripts/update-feed.sh "$TAG" beta
+          else
+            .github/scripts/update-feed.sh "$TAG" stable beta
+          fi

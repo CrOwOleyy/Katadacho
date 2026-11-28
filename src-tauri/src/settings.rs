@@ -170,6 +170,31 @@ impl Default for MascotSettings {
     }
 }
 
+/// Where updates come from.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum UpdateChannel {
+    /// Official releases only.
+    #[default]
+    Stable,
+    /// Test versions before they are released, plus every official release.
+    Beta,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct UpdateSettings {
+    pub channel: UpdateChannel,
+    /// Looks for a new version at startup, then every few hours.
+    pub auto_check: bool,
+}
+
+impl Default for UpdateSettings {
+    fn default() -> Self {
+        Self { channel: UpdateChannel::Stable, auto_check: true }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -180,6 +205,7 @@ pub struct Settings {
     pub notifications: NotificationSettings,
     pub clipboard: ClipboardSettings,
     pub mascot: MascotSettings,
+    pub updates: UpdateSettings,
 }
 
 impl Settings {

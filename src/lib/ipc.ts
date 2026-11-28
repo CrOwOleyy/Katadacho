@@ -10,6 +10,7 @@ import type { TimerSnapshot } from "./types/timer";
 import type { NotificationAccess } from "./types/notifications";
 import type { HotkeyStatus } from "./types/hotkeys";
 import type { ClaudeConfigStatus } from "./types/ai";
+import type { UpdateInfo } from "./types/updates";
 
 export const ipc = {
   updateIslandBounds: (bounds: IslandBounds) => invoke<void>("update_island_bounds", { bounds }),
@@ -79,6 +80,9 @@ export const ipc = {
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
   resetSettings: () => invoke<Settings>("reset_settings"),
+
+  checkForUpdate: () => invoke<UpdateInfo | null>("check_for_update"),
+  installUpdate: () => invoke<void>("install_update"),
 
   runSpeedtest: (onEvent: (event: SpeedtestEvent) => void) => {
     const channel = new Channel<SpeedtestEvent>();
