@@ -25,29 +25,10 @@ jobs:
       PRERELEASE: ${{ github.event.release.prerelease }}
     steps:
       - uses: actions/checkout@v4
-      - name: Download the release's latest.json
-        run: gh release download "$TAG" --pattern latest.json --dir new
-      - name: Create the updater release if it is missing
-        run: |
-          if ! gh release view updater > /dev/null 2>&1; then
-            gh release create updater --prerelease --latest=false --title "Update feed" \
-              --notes "Read by Katadacho to find new versions. Do not delete." --target "${{ github.sha }}"
-          fi
       - name: Update the feeds
         run: |
-          version=$(jq -r .version new/latest.json)
-          channels="beta"
-          if [ "$PRERELEASE" != "true" ]; then channels="stable beta"; fi
-          for channel in $channels; do
-            current="0.0.0"
-            if gh release download updater --pattern "$channel.json" --dir old --clobber 2>/dev/null; then
-              current=$(jq -r .version "old/$channel.json")
-            fi
-            if node .github/scripts/is-newer.mjs "$version" "$current"; then
-              cp new/latest.json "$channel.json"
-              gh release upload updater "$channel.json" --clobber
-              echo "$channel: $current -> $version"
-            else
-              echo "$channel: stays on $current ($version is not newer)"
-            fi
-          done
+          if [ "$PRERELEASE" = "true" ]; then
+            .github/scripts/update-feed.sh "$TAG" beta
+          else
+            .github/scripts/update-feed.sh "$TAG" stable beta
+          fi
