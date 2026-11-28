@@ -29,7 +29,8 @@ pub struct CleanResult {
 }
 
 fn used_memory() -> u64 {
-    let mut system = System::new();
+    // Without a reading, the freed amount shows as zero rather than failing the clean.
+    let Ok(mut system) = System::new() else { return 0 };
     system.refresh_memory();
     system.used_memory()
 }
