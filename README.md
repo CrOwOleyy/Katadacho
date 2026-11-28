@@ -168,7 +168,7 @@ out. Install it from **Settings, Updates**: the app downloads it, checks its sig
 channel there too:
 
 - **Stable:** official releases only.
-- **Beta:** test versions before they are released, plus every official release. They may have bugs.
+- **Beta:** a new test version each time the code changes, plus every official release. They may have bugs.
 
 Updates start with the version after 0.1.0: if you run 0.1.0, install the next version by hand once.
 
