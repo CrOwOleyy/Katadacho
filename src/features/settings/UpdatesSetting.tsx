@@ -114,12 +114,16 @@ export function UpdatesSetting() {
         />
       </SettingRow>
       <div className="flex items-center justify-between gap-3 pt-1">
-        <p className="min-w-0 truncate text-[11px] text-white/55">
+        <p className="min-w-0 line-clamp-2 text-[11px] leading-snug text-white/55">
           {status.kind === "checking" && "Checking…"}
           {status.kind === "latest" && `Up to date${version ? ` (${version})` : ""}.`}
           {status.kind === "available" && `Version ${status.info.version} is available.`}
           {status.kind === "installing" && `Installing…${percent(status.progress)}`}
-          {status.kind === "error" && <span className="text-red-400">{status.message}</span>}
+          {status.kind === "error" && (
+            <span className="text-red-400" title={status.message}>
+              {status.message}
+            </span>
+          )}
           {status.kind === "idle" && (version ? `Version ${version}` : "")}
         </p>
         {status.kind === "available" ? (
