@@ -57,7 +57,13 @@ async fn check(app: &AppHandle) -> Result<Option<UpdateInfo>, String> {
         .map_err(|error| error.to_string())?
         .build()
         .map_err(|error| error.to_string())?;
-    let update = updater.check().await.map_err(|error| error.to_string())?;
+    let update = updater.check().await.map_err(|error| match error {
+        // The feed file is missing until a first version is published on this channel.
+        tauri_plugin_updater::Error::ReleaseNotFound => {
+            "No version published on this channel yet, or GitHub cannot be reached.".to_string()
+        }
+        other => other.to_string(),
+    })?;
     let info = update.as_ref().map(|update| UpdateInfo {
         version: update.version.clone(),
         current_version: update.current_version.clone(),
