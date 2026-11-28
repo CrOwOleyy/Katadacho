@@ -1,0 +1,145 @@
+# Every push to main becomes a beta for the Beta update channel: version <next>-beta.<build number>,
+# where <next> is the version in tauri.conf.json, the next official release. After an official release,
+# raise that version on main, or this workflow stops. Only the 5 newest betas are kept.
+name: Beta
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/dependabot.yml"
+      - ".github/pull_request_template.md"
+
+permissions:
+  contents: write
+
+# A newer push replaces a beta still being built.
+concurrency:
+  group: beta
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  GH_REPO: ${{ github.repository }}
+  KEEP_BETAS: 5
+
+jobs:
+  prepare:
+    name: Prepare the beta
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release-id: ${{ steps.release.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick the version
+        id: version
+        run: |
+          next=$(jq -r .version src-tauri/tauri.conf.json)
+          if [[ "$next" == *-* ]]; then
+            echo "::error::tauri.conf.json must hold a plain version (0.2.0), not $next."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$next" > /dev/null; then
+            echo "::error::v$next is already released. Raise the version in tauri.conf.json, Cargo.toml and package.json."
+            exit 1
+          fi
+          if [ "$(jq -r .plugins.updater.pubkey src-tauri/tauri.conf.json)" = "REPLACE_WITH_UPDATER_PUBLIC_KEY" ]; then
+            echo "::error::Put the updater public key in src-tauri/tauri.conf.json (plugins.updater.pubkey)."
+            exit 1
+          fi
+          echo "version=$next-beta.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - name: Create the draft release
+        id: release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" --draft --prerelease --target "$GITHUB_SHA" --title "Katadacho v$VERSION" \
+            --notes "Automatic beta built from $GITHUB_SHA. It may have bugs. Official releases are on the Stable channel."
+          id=$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name == \"v$VERSION\") | .id" | head -1)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: prepare
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: Windows installer
+            os: windows-latest
+            bundles: nsis
+          - name: Linux packages
+            os: ubuntu-22.04
+            bundles: appimage,deb,rpm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libgtk-layer-shell-dev libfuse2
+      - name: Write the beta build config
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          jq --arg version "$VERSION" '. + {version: $version}' src-tauri/tauri.release.conf.json > src-tauri/tauri.beta.conf.json
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: Build and attach to the beta release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tauriScript: pnpm tauri
+          args: --bundles ${{ matrix.bundles }} --config src-tauri/tauri.beta.conf.json
+          releaseId: ${{ needs.prepare.outputs.release-id }}
+          updaterJsonPreferNsis: true
+
+  publish:
+    name: Publish to the Beta channel
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    env:
+      TAG: v${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the release
+        run: gh release edit "$TAG" --draft=false --prerelease --latest=false
+      - name: Update the beta feed
+        run: .github/scripts/update-feed.sh "$TAG" beta
+      - name: Delete older betas
+        run: |
+          gh release list --limit 200 --json tagName,createdAt \
+            --jq "[.[] | select(.tagName | test(\"^v.*-beta\\.[0-9]+$\"))] | sort_by(.createdAt) | reverse | .[$KEEP_BETAS:] | .[].tagName" |
+            while read -r old; do
+              echo "Deleting $old"
+              gh release delete "$old" --yes --cleanup-tag
+            done
+
+  cleanup:
+    name: Remove the unfinished draft
+    needs: [prepare, build]
+    if: failure() || cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release delete "v${{ needs.prepare.outputs.version }}" --yes || true
