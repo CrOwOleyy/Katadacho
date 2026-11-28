@@ -84,9 +84,18 @@ The same checks run automatically on every pull request, on Windows and on Linux
 
 ## Releasing
 
-1. Update `version` in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`, and merge
-   that change into `main`. Use `0.2.0` for an official release, `0.2.0-beta.1` for a beta.
-2. Tag the merge commit with the same version and push the tag:
+The version on `main` (in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`) is always
+the **next** official release, for example `0.2.0` once `0.1.0` is out.
+
+### Betas
+
+Every push to `main` builds a beta, `0.2.0-beta.<build number>`, publishes it as a pre-release and offers it
+to the Beta channel (`.github/workflows/beta.yml`). Changes that only touch the docs, the images or the
+issue templates do not build one. Only the 5 newest betas are kept.
+
+### Official releases
+
+1. Tag the commit on `main` you want to release with its version and push the tag:
 
    ```bash
    git tag v0.2.0
@@ -96,12 +105,14 @@ The same checks run automatically on every pull request, on Windows and on Linux
    git push origin v0.2.0
    ```
 
-3. The release workflow builds the Windows installer and the Linux packages, signs them for the updater and
-   attaches them to a draft release. A tag with a suffix (`v0.2.0-beta.1`) makes a pre-release. The
-   workflow stops early if the tag does not match the version in `tauri.conf.json`.
-4. On GitHub, open the draft under **Releases**, check the files, write the notes, and publish it.
-5. Publishing runs the update feed workflow: an official release goes to the Stable and Beta channels, a
-   pre-release to Beta only. The feeds live on the `updater` release, which must not be deleted.
+2. The release workflow builds the Windows installer and the Linux packages, signs them for the updater and
+   attaches them to a draft release. It stops early if the tag does not match the version in
+   `tauri.conf.json`.
+3. On GitHub, open the draft under **Releases**, check the files, write the notes, and publish it.
+   Publishing offers it to the Stable and Beta channels. The feeds live on the `updater` release, which
+   must not be deleted.
+4. Raise the version on `main` to the next one (for example `0.3.0`). Until then, the beta workflow stops,
+   since the version on `main` is already released.
 
 ### Update signing key
 
