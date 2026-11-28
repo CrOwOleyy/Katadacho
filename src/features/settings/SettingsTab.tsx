@@ -9,6 +9,7 @@ import { HotkeySetting } from "./HotkeySetting";
 import { NotificationAccess } from "./NotificationAccess";
 import { SettingRow } from "./SettingRow";
 import { SettingSlider } from "./SettingSlider";
+import { UpdatesSetting } from "./UpdatesSetting";
 
 const ms = (value: number) => `${value} ms`;
 const minutes = (value: number) => `${value} min`;
@@ -260,6 +261,8 @@ export function SettingsTab() {
               }
             />
           </BentoCard>
+
+          <UpdatesSetting />
         </div>
       </div>
 
