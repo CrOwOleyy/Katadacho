@@ -85,7 +85,7 @@ The same checks run automatically on every pull request, on Windows and on Linux
 ## Releasing
 
 1. Update `version` in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`, and merge
-   that change into `main`.
+   that change into `main`. Use `0.2.0` for an official release, `0.2.0-beta.1` for a beta.
 2. Tag the merge commit with the same version and push the tag:
 
    ```bash
@@ -96,9 +96,19 @@ The same checks run automatically on every pull request, on Windows and on Linux
    git push origin v0.2.0
    ```
 
-3. The release workflow builds the Windows installer and the Linux packages and attaches them to a draft
-   release. It stops early if the tag does not match the version in `tauri.conf.json`.
+3. The release workflow builds the Windows installer and the Linux packages, signs them for the updater and
+   attaches them to a draft release. A tag with a suffix (`v0.2.0-beta.1`) makes a pre-release. The
+   workflow stops early if the tag does not match the version in `tauri.conf.json`.
 4. On GitHub, open the draft under **Releases**, check the files, write the notes, and publish it.
+5. Publishing runs the update feed workflow: an official release goes to the Stable and Beta channels, a
+   pre-release to Beta only. The feeds live on the `updater` release, which must not be deleted.
+
+### Update signing key
+
+Updates are signed, and the app refuses any file that does not match the public key in
+`src-tauri/tauri.conf.json` (`plugins.updater.pubkey`). The private key is stored as the repository secrets
+`TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. If it is lost, installed apps can no
+longer update: keep a copy somewhere safe.
 
 ## Pull requests
 
