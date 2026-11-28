@@ -20,6 +20,7 @@ mod speedtest;
 mod telemetry;
 mod timer;
 mod tray;
+mod updater;
 mod window;
 
 use tauri::{Emitter, Manager};
@@ -37,12 +38,14 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(ClickThroughState::default())
         .manage(launcher::Launcher::default())
         .manage(media::MediaState::default())
         .manage(timer::TimerState::default())
         .manage(mcp::bridge::PendingQuestions::default())
         .manage(launcher::hotkey::HotkeyState::default())
+        .manage(updater::PendingUpdate::default())
         .setup(|app| {
             let data_dir = app.path().local_data_dir()?.join("Katadacho");
             let database = db::Database::open(&data_dir)?;
@@ -59,6 +62,7 @@ pub fn run() {
             media::start(app.handle().clone());
             timer::start(app.handle().clone());
             notifications::start(app.handle().clone());
+            updater::start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -118,6 +122,8 @@ pub fn run() {
             timer::timer_skip,
             notifications::get_notification_access,
             notifications::request_notification_access,
+            updater::check_for_update,
+            updater::install_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
