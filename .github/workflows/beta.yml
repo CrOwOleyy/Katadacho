@@ -36,7 +36,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       release-id: ${{ steps.release.outputs.id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Pick the version
         id: version
         run: |
@@ -59,9 +59,15 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "v$VERSION" --draft --prerelease --target "$GITHUB_SHA" --title "Katadacho v$VERSION" \
-            --notes "Automatic beta built from $GITHUB_SHA. It may have bugs. Official releases are on the Stable channel."
-          id=$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name == \"v$VERSION\") | .id" | head -1)
+          # Created through the API, which returns the id at once: a draft is hard to find by its tag.
+          id=$(gh api -X POST "repos/$GH_REPO/releases" \
+            -f tag_name="v$VERSION" -f target_commitish="$GITHUB_SHA" -f name="Katadacho v$VERSION" \
+            -f body="Automatic beta built from $GITHUB_SHA. It may have bugs. Official releases are on the Stable channel." \
+            -F draft=true -F prerelease=true --jq .id)
+          if [ -z "$id" ]; then
+            echo "::error::The draft release was not created."
+            exit 1
+          fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
   build:
@@ -79,7 +85,7 @@ jobs:
             bundles: appimage,deb,rpm
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Linux libraries
         if: runner.os == 'Linux'
         run: |
@@ -91,10 +97,10 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           jq --arg version "$VERSION" '. + {version: $version}' src-tauri/tauri.release.conf.json > src-tauri/tauri.beta.conf.json
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 12
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -104,7 +110,7 @@ jobs:
           workspaces: src-tauri
       - run: pnpm install --frozen-lockfile
       - name: Build and attach to the beta release
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -122,7 +128,7 @@ jobs:
     env:
       TAG: v${{ needs.prepare.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Publish the release
         run: gh release edit "$TAG" --draft=false --prerelease --latest=false
       - name: Update the beta feed

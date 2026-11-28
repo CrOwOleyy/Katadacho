@@ -24,7 +24,7 @@ jobs:
       TAG: ${{ github.event.release.tag_name }}
       PRERELEASE: ${{ github.event.release.prerelease }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Update the feeds
         run: |
           if [ "$PRERELEASE" = "true" ]; then
