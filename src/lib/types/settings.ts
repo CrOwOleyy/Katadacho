@@ -48,6 +48,13 @@ export interface MascotSettings {
   nightEndHour: number;
 }
 
+export type UpdateChannel = "stable" | "beta";
+
+export interface UpdateSettings {
+  channel: UpdateChannel;
+  autoCheck: boolean;
+}
+
 export interface Settings {
   mascot: MascotSettings;
   hotkeys: HotkeySettings;
@@ -56,4 +63,5 @@ export interface Settings {
   timer: TimerSettings;
   notifications: NotificationSettings;
   clipboard: ClipboardSettings;
+  updates: UpdateSettings;
 }
