@@ -1,6 +1,6 @@
 [package]
 name = "katadacho"
-version = "0.1.0"
+version = "0.2.0"
 description = "A Dynamic Island for the desktop: system controls, live stats, clipboard history, launcher and timer"
 authors = ["Leyy"]
 license = "MIT"
