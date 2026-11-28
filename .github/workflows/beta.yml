@@ -59,9 +59,15 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "v$VERSION" --draft --prerelease --target "$GITHUB_SHA" --title "Katadacho v$VERSION" \
-            --notes "Automatic beta built from $GITHUB_SHA. It may have bugs. Official releases are on the Stable channel."
-          id=$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name == \"v$VERSION\") | .id" | head -1)
+          # Created through the API, which returns the id at once: a draft is hard to find by its tag.
+          id=$(gh api -X POST "repos/$GH_REPO/releases" \
+            -f tag_name="v$VERSION" -f target_commitish="$GITHUB_SHA" -f name="Katadacho v$VERSION" \
+            -f body="Automatic beta built from $GITHUB_SHA. It may have bugs. Official releases are on the Stable channel." \
+            -F draft=true -F prerelease=true --jq .id)
+          if [ -z "$id" ]; then
+            echo "::error::The draft release was not created."
+            exit 1
+          fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
   build:
