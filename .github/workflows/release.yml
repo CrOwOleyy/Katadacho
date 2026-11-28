@@ -1,6 +1,8 @@
-# Builds the installers when a version tag is pushed (for example v0.1.0) and attaches them to a draft
-# GitHub release: the Windows installer (.exe) and the Linux packages (AppImage, .deb, .rpm).
-# Review the draft on GitHub, then publish it.
+# Builds the installers when a version tag is pushed and attaches them to a draft GitHub release:
+# the Windows installer (.exe) and the Linux packages (AppImage, .deb, .rpm), signed for the updater.
+# A tag with a suffix (v0.2.0-beta.1) makes a pre-release for the Beta channel, a plain tag (v0.2.0)
+# an official release. Review the draft on GitHub, then publish it: the Update feed workflow then
+# offers it to the app.
 name: Release
 
 on:
@@ -24,6 +26,12 @@ jobs:
           version=$(jq -r .version src-tauri/tauri.conf.json)
           if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
             echo "::error::Tag ${GITHUB_REF_NAME} does not match the app version ${version}. Tag v${version}, or update the version first."
+            exit 1
+          fi
+      - name: Check the updater public key is set
+        run: |
+          if [ "$(jq -r .plugins.updater.pubkey src-tauri/tauri.conf.json)" = "REPLACE_WITH_UPDATER_PUBLIC_KEY" ]; then
+            echo "::error::Put the updater public key in src-tauri/tauri.conf.json (plugins.updater.pubkey)."
             exit 1
           fi
 
@@ -65,9 +73,12 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Signs the update files. The matching public key is in tauri.conf.json.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: pnpm tauri
-          args: --bundles ${{ matrix.bundles }}
+          args: --bundles ${{ matrix.bundles }} --config src-tauri/tauri.release.conf.json
           tagName: ${{ github.ref_name }}
           releaseName: Katadacho ${{ github.ref_name }}
           releaseBody: |
@@ -76,6 +87,10 @@ jobs:
             - **Windows:** `katadacho_*_x64-setup.exe`. It includes WebView2 and installs for your user, without administrator rights. The installer is not code-signed yet, so Windows may show an "unknown publisher" warning: choose **More info**, then **Run anyway**.
             - **Linux:** the `.AppImage` runs on most distributions (`chmod +x`, then run it). Use the `.deb` on Debian and Ubuntu, and the `.rpm` on Fedora.
 
+            Already installed? Katadacho finds this version by itself (Settings, Updates).
+
             See the [README](https://github.com/CrOwOleyy/Katadacho#readme) for what each platform supports.
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          # latest.json points Windows users to the setup .exe, which the app knows how to run.
+          updaterJsonPreferNsis: true
