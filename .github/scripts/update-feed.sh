@@ -10,6 +10,9 @@ work="$(mktemp -d)"
 
 gh release download "$tag" --pattern latest.json --dir "$work/new"
 version=$(jq -r .version "$work/new/latest.json")
+# Assets of a draft release get temporary addresses: point each download to the published tag instead.
+jq --arg base "https://github.com/$GH_REPO/releases/download/$tag/"   '.platforms |= map_values(.url |= ($base + (split("/") | last)))' "$work/new/latest.json" > "$work/fixed.json"
+mv "$work/fixed.json" "$work/new/latest.json"
 
 if ! gh release view updater > /dev/null 2>&1; then
   gh release create updater --prerelease --latest=false --title "Update feed" \
