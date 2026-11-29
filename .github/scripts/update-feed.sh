@@ -10,8 +10,12 @@ work="$(mktemp -d)"
 
 gh release download "$tag" --pattern latest.json --dir "$work/new"
 version=$(jq -r .version "$work/new/latest.json")
-# Assets of a draft release get temporary addresses: point each download to the published tag instead.
-jq --arg base "https://github.com/$GH_REPO/releases/download/$tag/"   '.platforms |= map_values(.url |= ($base + (split("/") | last)))' "$work/new/latest.json" > "$work/fixed.json"
+# Assets of a draft release get API addresses ending in an asset id: point each download to its file
+# name on the published tag instead.
+gh api "repos/$GH_REPO/releases/tags/$tag" --jq '[.assets[] | {key: (.id | tostring), value: .name}] | from_entries' > "$work/names.json"
+jq --arg base "https://github.com/$GH_REPO/releases/download/$tag/" --slurpfile names "$work/names.json" \
+  '.platforms |= map_values(.url |= ((split("/") | last) as $last | $base + ($names[0][$last] // $last)))' \
+  "$work/new/latest.json" > "$work/fixed.json"
 mv "$work/fixed.json" "$work/new/latest.json"
 
 if ! gh release view updater > /dev/null 2>&1; then
