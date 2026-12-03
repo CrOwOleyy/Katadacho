@@ -104,8 +104,9 @@ class KatadachoClient {
       throw const ApiException(0, 'This is not the paired PC: its certificate does not match.');
     } on TimeoutException {
       throw const ApiException(0, 'The PC did not answer in time.');
-    } on SocketException {
-      throw const ApiException(0, 'Cannot reach the PC. Is it on the same Wi-Fi, with the phone link on?');
+    } on SocketException catch (error) {
+      final reason = error.osError?.message ?? error.message;
+      throw ApiException(0, 'Cannot reach the PC ($reason). Is it on the same Wi-Fi, with the phone link on?');
     } on HttpException {
       throw const ApiException(0, 'The connection to the PC was interrupted.');
     }
