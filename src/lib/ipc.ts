@@ -11,6 +11,7 @@ import type { NotificationAccess } from "./types/notifications";
 import type { HotkeyStatus } from "./types/hotkeys";
 import type { ClaudeConfigStatus } from "./types/ai";
 import type { UpdateInfo } from "./types/updates";
+import type { PairingCode, PhoneStatus, SharedFile } from "./types/phone";
 
 export const ipc = {
   updateIslandBounds: (bounds: IslandBounds) => invoke<void>("update_island_bounds", { bounds }),
@@ -83,6 +84,16 @@ export const ipc = {
 
   checkForUpdate: () => invoke<UpdateInfo | null>("check_for_update"),
   installUpdate: () => invoke<void>("install_update"),
+
+  phoneStatus: () => invoke<PhoneStatus>("phone_status"),
+  phoneStartPairing: () => invoke<PairingCode>("phone_start_pairing"),
+  phoneCancelPairing: () => invoke<void>("phone_cancel_pairing"),
+  phoneAnswerPairing: (id: number, allow: boolean) => invoke<boolean>("phone_answer_pairing", { id, allow }),
+  phoneRemoveDevice: (id: string) => invoke<void>("phone_remove_device", { id }),
+  phoneShareFile: (path: string, deviceId: string | null = null) =>
+    invoke<SharedFile>("phone_share_file", { path, deviceId }),
+  phoneCancelShare: (id: string) => invoke<boolean>("phone_cancel_share", { id }),
+  phoneOpenInbox: () => invoke<void>("phone_open_inbox"),
 
   runSpeedtest: (onEvent: (event: SpeedtestEvent) => void) => {
     const channel = new Channel<SpeedtestEvent>();
