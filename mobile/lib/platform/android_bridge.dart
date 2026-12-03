@@ -14,6 +14,15 @@ Future<void> saveToDownloads(File downloaded, String name) async {
   }
 }
 
+/// Asks for the local network permission (Android 17). True when the app may reach the PC.
+Future<bool> requestLocalNetwork() async {
+  try {
+    return await _channel.invokeMethod<bool>('requestLocalNetwork') ?? false;
+  } on MissingPluginException {
+    return true; // Not on Android: nothing to ask.
+  }
+}
+
 /// Files other apps shared with Katadacho (the Android share sheet).
 class SharedIntake {
   SharedIntake() {
