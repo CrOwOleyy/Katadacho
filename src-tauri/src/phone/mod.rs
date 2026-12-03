@@ -311,19 +311,44 @@ pub fn phone_remove_device(app: AppHandle, database: State<'_, Database>, id: St
     Ok(())
 }
 
-/// Shares a file from the PC. `device_id` limits it to one phone, otherwise every paired phone can take it.
+/// What the notice says about the files that were just shared: their name, or how many there are.
+fn share_summary(names: &[String]) -> String {
+    match names {
+        [only] => only.clone(),
+        many => format!("{} files", many.len()),
+    }
+}
+
+/// Shares files from the PC and tells the user what happened. `device_id` limits them to one phone,
+/// otherwise every paired phone can take them. Returns how many were shared.
 #[tauri::command]
-pub fn phone_share_file(
+pub fn phone_share_files(
     app: AppHandle,
     link: State<'_, PhoneLink>,
-    path: String,
+    paths: Vec<String>,
     device_id: Option<String>,
-) -> Result<OutboxItem, String> {
+) -> Result<usize, String> {
     let active = link.active.lock().unwrap_or_else(|e| e.into_inner());
     let active = active.as_ref().ok_or("Turn the phone link on first.")?;
-    let item = active.shared.outbox.add(PathBuf::from(path), device_id, now_ms())?;
-    let _ = app.emit(EVENT_CHANGED, ());
-    Ok(item)
+
+    let mut shared = Vec::new();
+    let mut first_error = None;
+    for path in paths {
+        match active.shared.outbox.add(PathBuf::from(path), device_id.clone(), now_ms()) {
+            Ok(item) => shared.push(item.name),
+            Err(error) => {
+                first_error.get_or_insert(error);
+            }
+        }
+    }
+    if !shared.is_empty() {
+        notify(&app, "Phone", "Ready for your phone", &share_summary(&shared));
+        let _ = app.emit(EVENT_CHANGED, ());
+    }
+    if let Some(error) = first_error {
+        notify(&app, "Phone", "Could not send", &error);
+    }
+    Ok(shared.len())
 }
 
 #[tauri::command]
@@ -345,4 +370,15 @@ pub fn phone_open_inbox(app: AppHandle) -> Result<(), String> {
     let dir = inbox_dir(&app);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     app.opener().open_path(dir.to_string_lossy().into_owned(), None::<&str>).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_notice_names_a_single_file_and_counts_several() {
+        assert_eq!(share_summary(&["photo.png".to_string()]), "photo.png");
+        assert_eq!(share_summary(&["a.txt".to_string(), "b.txt".to_string(), "c.txt".to_string()]), "3 files");
+    }
 }

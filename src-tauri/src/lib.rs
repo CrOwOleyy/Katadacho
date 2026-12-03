@@ -132,7 +132,7 @@ pub fn run() {
             phone::phone_cancel_pairing,
             phone::phone_answer_pairing,
             phone::phone_remove_device,
-            phone::phone_share_file,
+            phone::phone_share_files,
             phone::phone_cancel_share,
             phone::phone_open_inbox,
         ])
