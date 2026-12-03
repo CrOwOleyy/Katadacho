@@ -195,6 +195,21 @@ impl Default for UpdateSettings {
     }
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PhoneSettings {
+    /// Listens for paired phones on the local network. Off until the user turns it on.
+    pub enabled: bool,
+    /// Largest file a phone may send, in megabytes.
+    pub max_file_mb: u32,
+}
+
+impl Default for PhoneSettings {
+    fn default() -> Self {
+        Self { enabled: false, max_file_mb: 2048 }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -206,6 +221,7 @@ pub struct Settings {
     pub clipboard: ClipboardSettings,
     pub mascot: MascotSettings,
     pub updates: UpdateSettings,
+    pub phone: PhoneSettings,
 }
 
 impl Settings {
@@ -233,6 +249,8 @@ impl Settings {
 
         self.mascot.night_start_hour = self.mascot.night_start_hour.min(23);
         self.mascot.night_end_hour = self.mascot.night_end_hour.min(23);
+
+        self.phone.max_file_mb = self.phone.max_file_mb.clamp(1, 20_480);
 
         if !crate::launcher::hotkey::CHOICES.contains(&self.hotkeys.launcher.as_str()) {
             self.hotkeys.launcher = crate::launcher::hotkey::DEFAULT_CHOICE.to_string();
@@ -332,6 +350,27 @@ mod tests {
         assert_eq!(clean.timer.focus_minutes, 1);
         assert_eq!(clean.notifications.display_seconds, 2);
         assert_eq!(clean.notifications.blocked_apps, vec!["Discord".to_string()]);
+    }
+}
+
+#[cfg(test)]
+mod phone_tests {
+    use super::*;
+
+    #[test]
+    fn the_phone_link_is_off_by_default() {
+        assert!(!Settings::default().phone.enabled);
+        let from_old_settings: Settings = serde_json::from_str(r#"{"timer":{"focusMinutes":50}}"#).unwrap();
+        assert!(!from_old_settings.phone.enabled);
+    }
+
+    #[test]
+    fn the_file_size_limit_stays_in_range() {
+        let mut settings = Settings::default();
+        settings.phone.max_file_mb = 0;
+        assert_eq!(settings.clone().sanitized().phone.max_file_mb, 1);
+        settings.phone.max_file_mb = u32::MAX;
+        assert_eq!(settings.sanitized().phone.max_file_mb, 20_480);
     }
 }
 

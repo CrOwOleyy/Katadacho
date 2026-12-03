@@ -55,6 +55,11 @@ export interface UpdateSettings {
   autoCheck: boolean;
 }
 
+export interface PhoneSettings {
+  enabled: boolean;
+  maxFileMb: number;
+}
+
 export interface Settings {
   mascot: MascotSettings;
   hotkeys: HotkeySettings;
@@ -64,4 +69,5 @@ export interface Settings {
   notifications: NotificationSettings;
   clipboard: ClipboardSettings;
   updates: UpdateSettings;
+  phone: PhoneSettings;
 }
