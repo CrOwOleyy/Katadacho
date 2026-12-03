@@ -1,4 +1,5 @@
 //! Link between this PC and a phone running the Katadacho Android app: files travel both ways over the
 //! local network. The protocol is described in `docs/phone-protocol.md`.
 
+mod devices;
 mod files;
