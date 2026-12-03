@@ -4,3 +4,4 @@
 mod devices;
 mod files;
 mod identity;
+mod pairing;
