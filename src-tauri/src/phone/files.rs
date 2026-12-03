@@ -36,6 +36,19 @@ pub fn percent_decode(raw: &str) -> String {
     String::from_utf8_lossy(&decoded).into_owned()
 }
 
+/// Percent-encodes text for a header value, keeping only letters, digits and `-._~`.
+pub fn percent_encode(raw: &str) -> String {
+    let mut encoded = String::with_capacity(raw.len());
+    for byte in raw.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            encoded.push(byte as char);
+        } else {
+            encoded.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    encoded
+}
+
 /// Turns any text into a file name that is safe to create: no folders, no reserved characters, no
 /// reserved Windows names, and a bounded length. The extension is kept when there is one.
 pub fn sanitize_name(raw: &str) -> String {
@@ -165,6 +178,15 @@ mod tests {
         assert_eq!(percent_decode("100%"), "100%");
         assert_eq!(percent_decode("bad%zzescape"), "bad%zzescape");
         assert_eq!(percent_decode("end%2"), "end%2");
+    }
+
+    #[test]
+    fn percent_encoding_round_trips() {
+        for name in ["café noir (2).txt", "日本語.png", "a+b&c=d.txt", "plain-name_1.jpg"] {
+            assert_eq!(percent_decode(&percent_encode(name)), name);
+        }
+        assert_eq!(percent_encode("a b"), "a%20b");
+        assert!(!percent_encode("../x\r\n").contains(['/', '\r', '\n']));
     }
 
     #[test]
