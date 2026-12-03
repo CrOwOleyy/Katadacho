@@ -7,6 +7,7 @@ import { BlockedApps } from "./BlockedApps";
 import { ClaudeBridgeSetting } from "./ClaudeBridgeSetting";
 import { HotkeySetting } from "./HotkeySetting";
 import { NotificationAccess } from "./NotificationAccess";
+import { PhoneSetting } from "./PhoneSetting";
 import { SettingRow } from "./SettingRow";
 import { SettingSlider } from "./SettingSlider";
 import { UpdatesSetting } from "./UpdatesSetting";
@@ -261,6 +262,8 @@ export function SettingsTab() {
               }
             />
           </BentoCard>
+
+          <PhoneSetting />
 
           <UpdatesSetting />
         </div>
