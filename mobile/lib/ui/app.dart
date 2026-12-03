@@ -34,6 +34,12 @@ class _KatadachoAppState extends State<KatadachoApp> with WidgetsBindingObserver
   }
 
   Future<void> _start() async {
+    if (!await requestLocalNetwork()) {
+      _messenger.currentState?.showSnackBar(const SnackBar(
+        duration: Duration(seconds: 10),
+        content: Text('Katadacho cannot reach your PC without the local network permission. Allow it in the phone settings.'),
+      ));
+    }
     await _controller.init();
     _controller.startPolling();
     final first = await widget.intake.initial();
