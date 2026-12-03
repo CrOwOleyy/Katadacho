@@ -1,0 +1,249 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+
+/// SHA-256 of a certificate in DER form, as lowercase hex. This is what the PC puts in its QR code.
+String fingerprintOf(List<int> der) => sha256.convert(der).toString();
+
+/// The PC refused or could not do what was asked. [message] is meant to be shown to the user.
+class ApiException implements Exception {
+  const ApiException(this.status, this.message);
+
+  /// HTTP status, or 0 when the request never got an answer.
+  final int status;
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// A file the PC shared with this phone.
+class SharedFile {
+  const SharedFile({required this.id, required this.name, required this.size, required this.createdMs});
+
+  factory SharedFile.fromJson(Map<String, dynamic> json) => SharedFile(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        size: json['size'] as int,
+        createdMs: json['createdMs'] as int,
+      );
+
+  final String id;
+  final String name;
+  final int size;
+  final int createdMs;
+}
+
+class PairResult {
+  const PairResult({required this.deviceKey, required this.pcId, required this.pcName});
+
+  final String deviceKey;
+  final String pcId;
+  final String pcName;
+}
+
+/// Reports how many bytes of [total] are done.
+typedef Progress = void Function(int done, int total);
+
+/// Talks to one PC over HTTPS. See `docs/phone-protocol.md`.
+///
+/// The connection trusts no certificate authority: it only accepts the certificate whose fingerprint was in
+/// the pairing QR code, so nobody else on the network can pose as the PC.
+class KatadachoClient {
+  KatadachoClient({
+    required this.host,
+    required this.port,
+    required this.fingerprint,
+    this.deviceKey,
+    Duration connectTimeout = const Duration(seconds: 5),
+  }) : _http = HttpClient(context: SecurityContext(withTrustedRoots: false)) {
+    _http
+      ..connectionTimeout = connectTimeout
+      ..badCertificateCallback = (certificate, _, _) => fingerprintOf(certificate.der) == fingerprint;
+  }
+
+  final String host;
+  final int port;
+  final String fingerprint;
+
+  /// Proves this phone is paired. Null until pairing succeeds.
+  final String? deviceKey;
+  final HttpClient _http;
+
+  /// How long the PC may take to answer once the request is sent.
+  static const _answerTimeout = Duration(seconds: 15);
+
+  /// The user has to tap "Allow" on the PC, which can take up to a minute.
+  static const _pairTimeout = Duration(seconds: 75);
+
+  Uri _uri(String path) => Uri(scheme: 'https', host: host, port: port, path: path);
+
+  Future<HttpClientResponse> _send(
+    String method,
+    String path, {
+    Map<String, String>? headers,
+    Future<void> Function(HttpClientRequest request)? body,
+    bool authenticated = true,
+    Duration timeout = _answerTimeout,
+  }) async {
+    try {
+      final request = await _http.openUrl(method, _uri(path));
+      if (authenticated) {
+        final key = deviceKey;
+        if (key == null) throw const ApiException(0, 'This phone is not paired yet.');
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $key');
+      }
+      headers?.forEach(request.headers.set);
+      if (body != null) await body(request);
+      return await request.close().timeout(timeout);
+    } on ApiException {
+      rethrow;
+    } on HandshakeException {
+      throw const ApiException(0, 'This is not the paired PC: its certificate does not match.');
+    } on TimeoutException {
+      throw const ApiException(0, 'The PC did not answer in time.');
+    } on SocketException {
+      throw const ApiException(0, 'Cannot reach the PC. Is it on the same Wi-Fi, with the phone link on?');
+    } on HttpException {
+      throw const ApiException(0, 'The connection to the PC was interrupted.');
+    }
+  }
+
+  /// Reads a JSON answer, or turns an error answer into an [ApiException].
+  Future<Object?> _json(HttpClientResponse response) async {
+    final text = await utf8.decodeStream(response);
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return text.isEmpty ? null : jsonDecode(text);
+    }
+    throw _error(response.statusCode, text);
+  }
+
+  ApiException _error(int status, String body) {
+    try {
+      final message = (jsonDecode(body) as Map<String, dynamic>)['error'];
+      if (message is String && message.isNotEmpty) return ApiException(status, message);
+    } on FormatException {
+      // Not JSON: fall through to the generic message.
+    }
+    return ApiException(status, 'The PC answered with an error ($status).');
+  }
+
+  /// Checks that a Katadacho PC answers here. Returns its id.
+  Future<String> ping() async {
+    final answer = await _json(await _send('GET', '/v1/ping', authenticated: false));
+    if (answer is! Map<String, dynamic> || answer['app'] != 'katadacho' || answer['protocol'] != 1) {
+      throw const ApiException(0, 'This is not a compatible Katadacho PC.');
+    }
+    return answer['id'] as String;
+  }
+
+  /// Asks the PC to pair. Waits for the user to allow it on the PC.
+  Future<PairResult> pair({required String token, required String deviceId, required String deviceName}) async {
+    final response = await _send(
+      'POST',
+      '/v1/pair',
+      authenticated: false,
+      timeout: _pairTimeout,
+      headers: {HttpHeaders.contentTypeHeader: ContentType.json.toString()},
+      body: (request) async =>
+          request.write(jsonEncode({'token': token, 'deviceId': deviceId, 'name': deviceName})),
+    );
+    final answer = await _json(response) as Map<String, dynamic>;
+    return PairResult(
+      deviceKey: answer['deviceKey'] as String,
+      pcId: answer['pcId'] as String,
+      pcName: answer['pcName'] as String,
+    );
+  }
+
+  /// Sends a file to the PC, as a stream so a large file never sits in memory. Returns the name the PC saved
+  /// it under, which differs from [name] when that name was taken.
+  Future<String> upload(File file, {String? name, Progress? onProgress}) async {
+    final length = await file.length();
+    final fileName = name ?? file.uri.pathSegments.last;
+    final response = await _send(
+      'POST',
+      '/v1/files',
+      headers: {'X-File-Name': Uri.encodeComponent(fileName)},
+      timeout: const Duration(minutes: 10),
+      body: (request) async {
+        request.contentLength = length;
+        var sent = 0;
+        await request.addStream(file.openRead().map((chunk) {
+          sent += chunk.length;
+          onProgress?.call(sent, length);
+          return chunk;
+        }));
+      },
+    );
+    final answer = await _json(response) as Map<String, dynamic>;
+    return answer['name'] as String;
+  }
+
+  /// Files the PC shared with this phone and that are still waiting.
+  Future<List<SharedFile>> outbox() async {
+    final answer = await _json(await _send('GET', '/v1/outbox')) as List<dynamic>;
+    return [for (final item in answer) SharedFile.fromJson(item as Map<String, dynamic>)];
+  }
+
+  /// Downloads a shared file into [target]. The data goes to `<target>.part` first, so an interrupted
+  /// download resumes where it stopped and a half file never looks finished.
+  Future<void> download(SharedFile shared, File target, {Progress? onProgress}) async {
+    await target.parent.create(recursive: true);
+    if (shared.size == 0) {
+      await target.writeAsBytes(const []);
+      return;
+    }
+    final part = File('${target.path}.part');
+    var have = await part.exists() ? await part.length() : 0;
+    if (have > shared.size) {
+      await part.delete();
+      have = 0;
+    }
+
+    if (have < shared.size) {
+      final response = await _send(
+        'GET',
+        '/v1/outbox/${Uri.encodeComponent(shared.id)}',
+        headers: have > 0 ? {HttpHeaders.rangeHeader: 'bytes=$have-'} : null,
+        timeout: const Duration(minutes: 10),
+      );
+      if (response.statusCode != 200 && response.statusCode != 206) {
+        throw _error(response.statusCode, await utf8.decodeStream(response));
+      }
+      // 206: the PC continues where we stopped. 200: it sends everything again, so start over.
+      final resuming = response.statusCode == 206;
+      var done = resuming ? have : 0;
+      final sink = part.openWrite(mode: resuming ? FileMode.append : FileMode.write);
+      try {
+        await for (final chunk in response) {
+          sink.add(chunk);
+          done += chunk.length;
+          onProgress?.call(done, shared.size);
+        }
+      } on HttpException {
+        throw const ApiException(0, 'The download was interrupted. Try again to resume it.');
+      } on SocketException {
+        throw const ApiException(0, 'The download was interrupted. Try again to resume it.');
+      } finally {
+        await sink.close();
+      }
+    }
+
+    if (await part.length() != shared.size) {
+      throw const ApiException(0, 'The download was interrupted. Try again to resume it.');
+    }
+    if (await target.exists()) await target.delete();
+    await part.rename(target.path);
+  }
+
+  /// Tells the PC this phone has the file, so it leaves the list.
+  Future<void> finish(SharedFile shared) async {
+    final response = await _send('DELETE', '/v1/outbox/${Uri.encodeComponent(shared.id)}');
+    await _json(response);
+  }
+
+  void close() => _http.close(force: true);
+}
