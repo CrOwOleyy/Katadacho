@@ -1,7 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { motion, AnimatePresence } from "motion/react";
 import { Activity, ClipboardList, Search, Settings as SettingsIcon, SlidersHorizontal, Timer as TimerIcon, X } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { ClipboardTab } from "../features/clipboard/ClipboardTab";
 import { ControlsTab } from "../features/controls/ControlsTab";
 import { DashboardTab } from "../features/dashboard/DashboardTab";
@@ -13,6 +13,7 @@ import { TimerChip } from "../features/timer/TimerChip";
 import { TimerTab } from "../features/timer/TimerTab";
 import { useNotifications } from "../hooks/useNotifications";
 import { useAiQuestion } from "../hooks/useAiQuestion";
+import { usePairRequest } from "../hooks/usePairRequest";
 import { useFullscreenApp } from "../hooks/useFullscreenApp";
 import { useVideoApp } from "../hooks/useVideoApp";
 import { useMoodPulse } from "../hooks/useMoodPulse";
@@ -91,7 +92,18 @@ export function IslandApp() {
   const media = showMediaInPill ? mediaInfo : null;
   const { snapshot: timer, finished } = useTimer();
   const { current: toast, pending, dismissCurrent } = useNotifications();
-  const { question: aiQuestion, answer: answerAiQuestion, error: aiQuestionError } = useAiQuestion();
+  const { question: claudeQuestion, answer: answerAiQuestion, error: claudeQuestionError } = useAiQuestion();
+  const { request: pairRequest, answer: answerPairRequest, error: pairRequestError } = usePairRequest();
+  // A phone asking to be paired uses the same place in the pill as a question from Claude, and comes first.
+  // Its id is negative so it can never be mistaken for a Claude question.
+  const aiQuestion = useMemo(
+    () =>
+      pairRequest
+        ? { id: -pairRequest.id, question: `Allow ${pairRequest.name} to send and receive files?`, options: ["Allow", "Refuse"] }
+        : claudeQuestion,
+    [pairRequest, claudeQuestion],
+  );
+  const aiQuestionError = pairRequest ? pairRequestError : claudeQuestionError;
 
   // Sans clavier ni souris depuis une minute, la mascotte s'endort.
   const userIdle = useSystemIdle(SLEEP_AFTER_SECONDS);
@@ -341,7 +353,12 @@ export function IslandApp() {
               transition={fade}
               className="h-full w-full"
             >
-              <AiQuestionCard question={aiQuestion} error={aiQuestionError} onAnswer={(option) => void answerAiQuestion(option)} />
+              <AiQuestionCard
+                question={aiQuestion}
+                error={aiQuestionError}
+                heading={pairRequest ? "Phone" : undefined}
+                onAnswer={(option) => void (pairRequest ? answerPairRequest(option === "Allow") : answerAiQuestion(option))}
+              />
             </motion.div>
           )}
           {visible && !expanded && !aiQuestion && toast && (
