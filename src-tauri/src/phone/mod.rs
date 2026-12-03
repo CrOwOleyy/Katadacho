@@ -36,8 +36,9 @@ use server::{Host, Shared};
 pub const EVENT_PAIR_REQUEST: &str = "phone-pair-request";
 /// Phones or shared files changed: the interface should read them again.
 pub const EVENT_CHANGED: &str = "phone-changed";
-/// Notices for received files take ids from here up, away from the ids the system notifications use.
+/// Notices from the phone link take ids from here up, away from the ids the system notifications use.
 const FIRST_TOAST_ID: u32 = 0x8000_0000;
+static NEXT_TOAST: AtomicU32 = AtomicU32::new(0);
 const STOP_GRACE: Duration = Duration::from_secs(2);
 
 #[derive(Serialize, Clone)]
@@ -80,6 +81,18 @@ fn pc_name() -> String {
     sysinfo::System::host_name().unwrap_or_else(|| "My PC".to_string())
 }
 
+/// Shows a short notice in the island.
+fn notify(app: &AppHandle, app_name: &str, title: &str, body: &str) {
+    let toast = Toast {
+        id: FIRST_TOAST_ID + NEXT_TOAST.fetch_add(1, Ordering::SeqCst) % 0x1000_0000,
+        app_name: app_name.to_string(),
+        title: title.to_string(),
+        body: body.to_string(),
+        created_ms: now_ms(),
+    };
+    let _ = app.emit(EVENT_NOTIFICATION, toast);
+}
+
 /// Where files from phones are saved: `Downloads\Katadacho`.
 fn inbox_dir(app: &AppHandle) -> PathBuf {
     let base = app
@@ -94,7 +107,6 @@ struct TauriHost {
     app: AppHandle,
     pc_id: String,
     pc_name: String,
-    next_toast: AtomicU32,
 }
 
 impl TauriHost {
@@ -147,14 +159,7 @@ impl Host for TauriHost {
     }
 
     fn file_received(&self, device: &Device, name: &str, _size: u64) {
-        let toast = Toast {
-            id: FIRST_TOAST_ID + self.next_toast.fetch_add(1, Ordering::SeqCst) % 0x1000_0000,
-            app_name: device.name.clone(),
-            title: "File received".to_string(),
-            body: name.to_string(),
-            created_ms: now_ms(),
-        };
-        let _ = self.app.emit(EVENT_NOTIFICATION, toast);
+        notify(&self.app, &device.name, "File received", name);
         let _ = self.app.emit(EVENT_CHANGED, ());
     }
 }
@@ -186,7 +191,6 @@ fn start_server(app: &AppHandle) -> Result<(), String> {
         app: app.clone(),
         pc_id: identity.id.clone(),
         pc_name: pc_name(),
-        next_toast: AtomicU32::new(0),
     };
     let shared = Arc::new(Shared::new(Box::new(host)));
     let handle = Handle::<SocketAddr>::new();
