@@ -8,7 +8,11 @@ use qrcode::{EcLevel, QrCode};
 use super::files::percent_encode;
 
 /// Adapters that only exist inside this PC (virtual machines, containers). A phone cannot reach them.
-const VIRTUAL_MARKERS: &[&str] = &["vethernet", "virtualbox", "vmware", "wsl", "docker", "hyper-v", "loopback", "bluetooth"];
+const VIRTUAL_MARKERS: &[&str] = &[
+    "vethernet", "virtualbox", "vmware", "wsl", "docker", "hyper-v", "loopback", "bluetooth",
+    // VPN tunnels: a phone on the Wi-Fi can never use their addresses.
+    "wireguard", "tailscale", "zerotier", "openvpn",
+];
 
 pub fn is_virtual_interface(name: &str) -> bool {
     let name = name.to_lowercase();
@@ -105,7 +109,7 @@ mod tests {
 
     #[test]
     fn virtual_adapters_are_recognised() {
-        for name in ["vEthernet (WSL)", "VirtualBox Host-Only Network", "VMware Network Adapter VMnet8", "docker0"] {
+        for name in ["vEthernet (WSL)", "VirtualBox Host-Only Network", "VMware Network Adapter VMnet8", "docker0", "config_wireguard_Home", "Tailscale"] {
             assert!(is_virtual_interface(name), "{name}");
         }
         for name in ["Wi-Fi", "Ethernet", "wlan0", "eth0"] {
