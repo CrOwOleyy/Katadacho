@@ -1,4 +1,5 @@
-import { FileUp, FolderOpen, Smartphone, X } from "lucide-react";
+import { open } from "@tauri-apps/plugin-dialog";
+import { FilePlus, FileUp, FolderOpen, Smartphone, X } from "lucide-react";
 import { useState } from "react";
 import { BentoCard } from "../../components/ui/BentoCard";
 import { usePhoneStatus } from "../../hooks/usePhoneStatus";
@@ -28,6 +29,12 @@ export function PhoneTab({ dragging }: PhoneTabProps) {
       setError(String(reason));
     }
   };
+
+  const chooseFiles = () =>
+    run(async () => {
+      const picked = await open({ multiple: true, directory: false, title: "Send to your phone" });
+      if (picked && picked.length > 0) await ipc.phoneShareFiles(picked);
+    });
 
   if (!settings.phone.enabled) {
     return (
@@ -66,6 +73,14 @@ export function PhoneTab({ dragging }: PhoneTabProps) {
             ? "Pair a phone in Settings first. Files dropped now wait for it."
             : "They wait here until your phone downloads them from the Katadacho app."}
         </p>
+        <button
+          type="button"
+          onClick={() => void chooseFiles()}
+          className="mt-1 flex items-center gap-2 rounded-lg bg-[color:var(--accent-color)]/25 px-3 py-1.5 text-xs font-medium hover:bg-[color:var(--accent-color)]/35"
+        >
+          <FilePlus size={14} />
+          Choose files
+        </button>
       </div>
 
       <div className="flex min-w-0 flex-col gap-3">
