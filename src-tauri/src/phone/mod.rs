@@ -3,6 +3,7 @@
 
 mod code;
 mod devices;
+mod discovery;
 mod files;
 mod identity;
 mod limiter;
@@ -51,6 +52,8 @@ struct Active {
     shared: Arc<Shared>,
     handle: Handle<SocketAddr>,
     port: u16,
+    /// Kept alive so the PC stays visible on the network, and withdrawn when the server stops.
+    _announcement: Option<discovery::Announcement>,
 }
 
 /// Application state of the phone link: the running server, if any, and why it could not start.
@@ -174,6 +177,11 @@ fn start_server(app: &AppHandle) -> Result<(), String> {
     // Keep the port, so a phone that knows this PC keeps finding it.
     let _ = std::fs::write(dir.join("port"), port.to_string());
 
+    // Without the announcement the QR code still works, so a failure here does not stop the server.
+    let announcement = discovery::Announcement::start(&identity.id, &pc_name(), port, &identity.fingerprint)
+        .map_err(|error| eprintln!("phone link: {error}"))
+        .ok();
+
     let host = TauriHost {
         app: app.clone(),
         pc_id: identity.id.clone(),
@@ -195,7 +203,7 @@ fn start_server(app: &AppHandle) -> Result<(), String> {
         }
     });
 
-    *active = Some(Active { shared, handle, port });
+    *active = Some(Active { shared, handle, port, _announcement: announcement });
     Ok(())
 }
 
