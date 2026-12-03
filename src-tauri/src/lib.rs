@@ -13,6 +13,7 @@ mod media;
 mod platform;
 pub mod memory;
 mod notifications;
+mod phone;
 mod settings;
 mod sound;
 mod state;
