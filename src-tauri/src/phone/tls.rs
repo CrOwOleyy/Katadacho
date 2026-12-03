@@ -17,7 +17,12 @@ const PORT_ATTEMPTS: usize = 30;
 /// knows this PC keeps finding it, then random ports from the range.
 pub fn bind(preferred: u16) -> Result<TcpListener, String> {
     let span = (PORT_RANGE.end() - PORT_RANGE.start() + 1) as u32;
-    let mut candidates = vec![preferred];
+    // 0 means no saved port. A saved port outside the range (an older version could pick any) is not
+    // reused either, so the port stays where the firewall rule and the docs expect it.
+    let mut candidates = Vec::with_capacity(PORT_ATTEMPTS + 1);
+    if PORT_RANGE.contains(&preferred) {
+        candidates.push(preferred);
+    }
     for _ in 0..PORT_ATTEMPTS {
         let mut bytes = [0u8; 4];
         getrandom::fill(&mut bytes).map_err(|e| e.to_string())?;
@@ -125,6 +130,14 @@ mod tests {
             assert!(server.await.unwrap().is_ok());
         });
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn no_saved_port_or_one_outside_the_range_gives_a_port_in_the_range() {
+        for preferred in [0, 50594, 80] {
+            let listener = bind(preferred).unwrap();
+            assert!(PORT_RANGE.contains(&listener.local_addr().unwrap().port()), "{preferred}");
+        }
     }
 
     #[test]
