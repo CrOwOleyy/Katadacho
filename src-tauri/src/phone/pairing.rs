@@ -78,6 +78,7 @@ impl PairingRequests {
         sender.is_some_and(|sender| sender.send(allow).is_ok())
     }
 
+    #[cfg(test)]
     pub fn is_waiting(&self) -> bool {
         !self.waiting.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
     }
