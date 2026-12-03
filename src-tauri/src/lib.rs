@@ -47,6 +47,7 @@ pub fn run() {
         .manage(mcp::bridge::PendingQuestions::default())
         .manage(launcher::hotkey::HotkeyState::default())
         .manage(updater::PendingUpdate::default())
+        .manage(phone::PhoneLink::default())
         .setup(|app| {
             let data_dir = app.path().local_data_dir()?.join("Katadacho");
             let database = db::Database::open(&data_dir)?;
@@ -64,6 +65,7 @@ pub fn run() {
             timer::start(app.handle().clone());
             notifications::start(app.handle().clone());
             updater::start(app.handle().clone());
+            phone::start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -125,6 +127,14 @@ pub fn run() {
             notifications::request_notification_access,
             updater::check_for_update,
             updater::install_update,
+            phone::phone_status,
+            phone::phone_start_pairing,
+            phone::phone_cancel_pairing,
+            phone::phone_answer_pairing,
+            phone::phone_remove_device,
+            phone::phone_share_file,
+            phone::phone_cancel_share,
+            phone::phone_open_inbox,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

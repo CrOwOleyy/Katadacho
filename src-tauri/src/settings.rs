@@ -305,10 +305,13 @@ pub fn save_settings(
         )
     })?;
 
-    let previous_hotkey = state.snapshot().hotkeys.launcher;
+    let previous = state.snapshot();
     *state.0.write().unwrap_or_else(|e| e.into_inner()) = settings.clone();
-    if previous_hotkey != settings.hotkeys.launcher {
+    if previous.hotkeys.launcher != settings.hotkeys.launcher {
         crate::launcher::hotkey::apply(&app, &settings.hotkeys.launcher);
+    }
+    if previous.phone.enabled != settings.phone.enabled {
+        crate::phone::apply(&app, settings.phone.enabled);
     }
     let _ = app.emit(EVENT_SETTINGS_CHANGED, settings.clone());
     Ok(settings)
