@@ -2,6 +2,7 @@ package com.katadacho.katadacho_mobile
 
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -19,6 +20,7 @@ import java.io.FileOutputStream
  */
 class MainActivity : FlutterActivity() {
     private lateinit var channel: MethodChannel
+    private var pendingLocalNetwork: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -39,6 +41,7 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "takeSharedFiles" -> result.success(readShared(intent))
+                "requestLocalNetwork" -> requestLocalNetwork(result)
                 else -> result.notImplemented()
             }
         }
@@ -49,6 +52,27 @@ class MainActivity : FlutterActivity() {
         setIntent(intent)
         val shared = readShared(intent)
         if (shared.isNotEmpty()) channel.invokeMethod("sharedFiles", shared)
+    }
+
+    /**
+     * Android 17 blocks connections to the local network until the user allows them. Answers true when the
+     * app may reach the PC.
+     */
+    private fun requestLocalNetwork(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < 37 || checkSelfPermission(LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) {
+            result.success(true)
+            return
+        }
+        pendingLocalNetwork?.success(false)
+        pendingLocalNetwork = result
+        requestPermissions(arrayOf(LOCAL_NETWORK), LOCAL_NETWORK_REQUEST)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != LOCAL_NETWORK_REQUEST) return
+        pendingLocalNetwork?.success(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+        pendingLocalNetwork = null
     }
 
     /** Copies [source] to Downloads/Katadacho and returns where it ended up. */
@@ -124,5 +148,10 @@ class MainActivity : FlutterActivity() {
             }
         }
         return uri.lastPathSegment
+    }
+
+    private companion object {
+        const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+        const val LOCAL_NETWORK_REQUEST = 4701
     }
 }
