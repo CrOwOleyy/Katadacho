@@ -14,6 +14,7 @@ import { TimerTab } from "../features/timer/TimerTab";
 import { useNotifications } from "../hooks/useNotifications";
 import { useAiQuestion } from "../hooks/useAiQuestion";
 import { usePairRequest } from "../hooks/usePairRequest";
+import { usePhoneDrop } from "../hooks/usePhoneDrop";
 import { useFullscreenApp } from "../hooks/useFullscreenApp";
 import { useVideoApp } from "../hooks/useVideoApp";
 import { useMoodPulse } from "../hooks/useMoodPulse";
@@ -94,6 +95,7 @@ export function IslandApp() {
   const { current: toast, pending, dismissCurrent } = useNotifications();
   const { question: claudeQuestion, answer: answerAiQuestion, error: claudeQuestionError } = useAiQuestion();
   const { request: pairRequest, answer: answerPairRequest, error: pairRequestError } = usePairRequest();
+  usePhoneDrop(settings.phone.enabled);
   // A phone asking to be paired uses the same place in the pill as a question from Claude, and comes first.
   // Its id is negative so it can never be mistaken for a Claude question.
   const aiQuestion = useMemo(
