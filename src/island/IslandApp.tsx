@@ -1,11 +1,12 @@
 import { listen } from "@tauri-apps/api/event";
 import { motion, AnimatePresence } from "motion/react";
-import { Activity, ClipboardList, Search, Settings as SettingsIcon, SlidersHorizontal, Timer as TimerIcon, X } from "lucide-react";
+import { Activity, ClipboardList, Search, Settings as SettingsIcon, SlidersHorizontal, Smartphone, Timer as TimerIcon, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { ClipboardTab } from "../features/clipboard/ClipboardTab";
 import { ControlsTab } from "../features/controls/ControlsTab";
 import { DashboardTab } from "../features/dashboard/DashboardTab";
 import { LauncherTab } from "../features/launcher/LauncherTab";
+import { PhoneTab } from "../features/phone/PhoneTab";
 import { SettingsTab } from "../features/settings/SettingsTab";
 import { AiQuestionCard } from "../features/ai/AiQuestionCard";
 import { NotificationBanner } from "../features/notifications/NotificationBanner";
@@ -47,11 +48,12 @@ const SLEEP_AFTER_SECONDS = 60;
 /** Fermeture d'un menu ouvert au clavier si la souris n'est jamais venue dessus. */
 const ABANDONED_CLOSE_MS = 20_000;
 
-type Tab = "controls" | "dashboard" | "clipboard" | "launcher" | "timer" | "settings";
+type Tab = "controls" | "dashboard" | "phone" | "clipboard" | "launcher" | "timer" | "settings";
 
 const TABS: { id: Tab; label: string; icon: ComponentType<{ size?: number }> }[] = [
   { id: "controls", label: "Controls", icon: SlidersHorizontal },
   { id: "dashboard", label: "Dashboard", icon: Activity },
+  { id: "phone", label: "Phone", icon: Smartphone },
   { id: "clipboard", label: "Clipboard", icon: ClipboardList },
   { id: "launcher", label: "Launcher", icon: Search },
   { id: "timer", label: "Timer", icon: TimerIcon },
@@ -95,7 +97,13 @@ export function IslandApp() {
   const { current: toast, pending, dismissCurrent } = useNotifications();
   const { question: claudeQuestion, answer: answerAiQuestion, error: claudeQuestionError } = useAiQuestion();
   const { request: pairRequest, answer: answerPairRequest, error: pairRequestError } = usePairRequest();
-  usePhoneDrop(settings.phone.enabled);
+  // Files dragged onto the island open it on the Phone tab, where they can be dropped.
+  const dragging = usePhoneDrop(settings.phone.enabled, () => {
+    clearHoverTimer();
+    setVisible(true);
+    setExpanded(true);
+    setTab("phone");
+  });
   // A phone asking to be paired uses the same place in the pill as a question from Claude, and comes first.
   // Its id is negative so it can never be mistaken for a Claude question.
   const aiQuestion = useMemo(
@@ -164,11 +172,13 @@ export function IslandApp() {
   // Un menu ouvert au clavier (Alt+Space) puis abandonné se referme tout seul.
   useEffect(() => {
     if (!expanded) return;
+    // The Phone tab stays open: the user leaves it to fetch files in the explorer, then comes back.
+    if (tab === "phone") return;
     const timeout = window.setTimeout(() => {
       if (!pointerInside.current && !isTyping(pillRef.current)) setExpanded(false);
     }, ABANDONED_CLOSE_MS);
     return () => window.clearTimeout(timeout);
-  }, [expanded, launcherFocus]);
+  }, [expanded, launcherFocus, tab]);
 
   // Échap ferme le menu déployé sans cacher l'Island.
   useEffect(() => {
@@ -241,7 +251,7 @@ export function IslandApp() {
   const handleLeave = () => {
     pointerInside.current = false;
     clearHoverTimer();
-    if (!expanded) return;
+    if (!expanded || tab === "phone") return;
     hoverTimer.current = window.setTimeout(() => {
       if (!pointerInside.current && !isTyping(pillRef.current)) setExpanded(false);
     }, closeDelayMs);
@@ -335,6 +345,7 @@ export function IslandApp() {
                   >
                     {tab === "controls" && <ControlsTab mood={mood} />}
                     {tab === "dashboard" && <DashboardTab />}
+                    {tab === "phone" && <PhoneTab dragging={dragging} />}
                     {tab === "clipboard" && <ClipboardTab />}
                     {tab === "timer" && <TimerTab snapshot={timer} finished={finished} />}
                     {tab === "settings" && <SettingsTab />}
