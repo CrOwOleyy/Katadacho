@@ -78,6 +78,9 @@ export const ipc = {
   getNotificationAccess: () => invoke<NotificationAccess>("get_notification_access"),
   requestNotificationAccess: () => invoke<NotificationAccess>("request_notification_access"),
 
+  getDocument: (name: string) => invoke<string | null>("get_document", { name }),
+  saveDocument: (name: string, value: string) => invoke<void>("save_document", { name, value }),
+
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
   resetSettings: () => invoke<Settings>("reset_settings"),

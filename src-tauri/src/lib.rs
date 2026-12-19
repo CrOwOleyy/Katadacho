@@ -3,6 +3,7 @@ mod clipboard;
 mod com;
 mod controls;
 mod db;
+mod documents;
 mod app_context;
 mod fullscreen;
 mod icon_theme;
@@ -112,6 +113,8 @@ pub fn run() {
             media::controls::media_previous,
             media::controls::media_seek,
             media::controls::media_position,
+            documents::get_document,
+            documents::save_document,
             settings::get_settings,
             settings::save_settings,
             settings::reset_settings,
