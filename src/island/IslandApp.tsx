@@ -32,6 +32,8 @@ import { useMotionConfig } from "../hooks/useMotion";
 import { useSettings } from "../store/SettingsContext";
 
 const HIDDEN = { width: 200, height: 4 };
+/** Nothing left on screen, not even the thin bar. */
+const GONE = { width: 0, height: 0 };
 const IDLE_HEIGHT = 36;
 /** Taille de la pilule pendant l'affichage d'une notification. */
 const BANNER = { width: 460, height: 68 };
@@ -91,7 +93,7 @@ export function IslandApp() {
   const { settings } = useSettings();
   const { spring, fade, tabSeconds } = useMotionConfig();
   const { openDelayMs, closeDelayMs } = settings.animations;
-  const { autoHideSeconds, showMediaInPill } = settings.island;
+  const { autoHideSeconds, showMediaInPill, hideInFullscreen } = settings.island;
   const media = showMediaInPill ? mediaInfo : null;
   const { snapshot: timer, finished } = useTimer();
   const { current: toast, pending, dismissCurrent } = useNotifications();
@@ -139,6 +141,8 @@ export function IslandApp() {
     night,
   });
   const timerVisible = timer.status !== "idle";
+  // Game mode: gone while an app fills the island's screen, unless a shortcut opened the menu.
+  const gone = useFullscreenApp(hideInFullscreen, true) && !expanded;
 
   useClickThroughBounds(pillRef);
 
@@ -261,7 +265,7 @@ export function IslandApp() {
     width: IDLE_BASE_WIDTH + (media ? IDLE_MEDIA_EXTRA : 0) + (timerVisible ? IDLE_TIMER_EXTRA : 0),
     height: IDLE_HEIGHT,
   };
-  const size = !visible ? HIDDEN : expanded ? EXPANDED : aiQuestion ? QUESTION : toast ? BANNER : idleSize;
+  const size = gone ? GONE : !visible ? HIDDEN : expanded ? EXPANDED : aiQuestion ? QUESTION : toast ? BANNER : idleSize;
 
   return (
     <div className="flex h-full w-full justify-center">
@@ -278,7 +282,7 @@ export function IslandApp() {
         }}
         animate={{ width: size.width, height: size.height }}
         transition={spring}
-        className={`relative flex flex-col overflow-hidden border border-white/10 shadow-2xl ${
+        className={`relative flex flex-col overflow-hidden shadow-2xl ${gone ? "invisible" : "border border-white/10"} ${
           visible ? "bg-[color:var(--color-island)]" : "bg-[color:var(--accent-color)]/50"
         } ${expanded ? "rounded-[28px]" : "rounded-full"}`}
       >
