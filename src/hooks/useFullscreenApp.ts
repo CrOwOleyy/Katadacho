@@ -1,10 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 
-const POLL_MS = 5000;
+const POLL_MS = 2000;
 
-/** Vrai quand l'application au premier plan occupe tout l'écran. Inactif si `enabled` est faux. */
-export function useFullscreenApp(enabled: boolean): boolean {
+/** Vrai quand l'application au premier plan occupe tout l'écran. Inactif si `enabled` est faux.
+ *  `primaryOnly`: only count the screen the island is on. */
+export function useFullscreenApp(enabled: boolean, primaryOnly = false): boolean {
   const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {
@@ -14,7 +15,7 @@ export function useFullscreenApp(enabled: boolean): boolean {
     }
     let active = true;
     const poll = () => {
-      invoke<boolean>("is_fullscreen_app_active")
+      invoke<boolean>("is_fullscreen_app_active", { primaryOnly })
         .then((value) => {
           if (active) setFullscreen(value);
         })
@@ -28,7 +29,7 @@ export function useFullscreenApp(enabled: boolean): boolean {
       active = false;
       window.clearInterval(id);
     };
-  }, [enabled]);
+  }, [enabled, primaryOnly]);
 
   return fullscreen;
 }
