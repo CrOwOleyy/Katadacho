@@ -1,11 +1,12 @@
 import { listen } from "@tauri-apps/api/event";
 import { motion, AnimatePresence } from "motion/react";
-import { Activity, ClipboardList, Search, Settings as SettingsIcon, SlidersHorizontal, Smartphone, Timer as TimerIcon, X } from "lucide-react";
+import { Activity, ClipboardList, NotebookPen, Search, Settings as SettingsIcon, SlidersHorizontal, Smartphone, Timer as TimerIcon, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { ClipboardTab } from "../features/clipboard/ClipboardTab";
 import { ControlsTab } from "../features/controls/ControlsTab";
 import { DashboardTab } from "../features/dashboard/DashboardTab";
 import { LauncherTab } from "../features/launcher/LauncherTab";
+import { NoteTab } from "../features/note/NoteTab";
 import { PhoneTab } from "../features/phone/PhoneTab";
 import { SettingsTab } from "../features/settings/SettingsTab";
 import { AiQuestionCard } from "../features/ai/AiQuestionCard";
@@ -50,7 +51,7 @@ const SLEEP_AFTER_SECONDS = 60;
 /** Fermeture d'un menu ouvert au clavier si la souris n'est jamais venue dessus. */
 const ABANDONED_CLOSE_MS = 20_000;
 
-type Tab = "controls" | "dashboard" | "phone" | "clipboard" | "launcher" | "timer" | "settings";
+type Tab = "controls" | "dashboard" | "phone" | "clipboard" | "launcher" | "timer" | "note" | "settings";
 
 const TABS: { id: Tab; label: string; icon: ComponentType<{ size?: number }> }[] = [
   { id: "controls", label: "Controls", icon: SlidersHorizontal },
@@ -59,6 +60,7 @@ const TABS: { id: Tab; label: string; icon: ComponentType<{ size?: number }> }[]
   { id: "clipboard", label: "Clipboard", icon: ClipboardList },
   { id: "launcher", label: "Launcher", icon: Search },
   { id: "timer", label: "Timer", icon: TimerIcon },
+  { id: "note", label: "Note", icon: NotebookPen },
   { id: "settings", label: "Settings", icon: SettingsIcon },
 ];
 
@@ -355,6 +357,7 @@ export function IslandApp() {
                     {tab === "phone" && <PhoneTab dragging={dragging} />}
                     {tab === "clipboard" && <ClipboardTab />}
                     {tab === "timer" && <TimerTab snapshot={timer} finished={finished} />}
+                    {tab === "note" && <NoteTab />}
                     {tab === "settings" && <SettingsTab />}
                     {tab === "launcher" && (
                       <LauncherTab focusToken={launcherFocus} onDone={() => setExpanded(false)} />

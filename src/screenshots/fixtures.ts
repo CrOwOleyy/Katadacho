@@ -150,3 +150,5 @@ export function stats(tick: number): SystemStats {
     ],
   };
 }
+
+export const note = "Weekend\n[x] Book the train\n[ ] Buy a birthday card\n[ ] Water the plants\n\nDoor code: ask Sam";
