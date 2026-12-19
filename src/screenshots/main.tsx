@@ -111,7 +111,7 @@ mockIPC(
 const wait = (milliseconds: number) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 
 function clickButton(label: string) {
-  const button = [...document.querySelectorAll("button")].find((element) => element.textContent?.trim() === label);
+  const button = [...document.querySelectorAll("button")].find((element) => element.ariaLabel === label);
   button?.click();
 }
 

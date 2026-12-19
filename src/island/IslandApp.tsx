@@ -307,8 +307,11 @@ export function IslandApp() {
                         <button
                           key={item.id}
                           type="button"
+                          aria-label={item.label}
+                          aria-current={active ? "page" : undefined}
+                          title={item.label}
                           onClick={() => setTab(item.id)}
-                          className={`relative rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                          className={`relative rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
                             active ? "text-white" : "text-white/50 hover:text-white"
                           }`}
                         >
@@ -320,8 +323,8 @@ export function IslandApp() {
                             />
                           )}
                           <span className="relative flex items-center gap-1.5">
-                            <Icon size={13} />
-                            {item.label}
+                            <Icon size={15} />
+                            {active && item.label}
                           </span>
                         </button>
                       );
