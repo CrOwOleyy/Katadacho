@@ -59,8 +59,9 @@ pub fn start(app: AppHandle) {
             };
 
             let (inside, near) = match bounds {
-                Some(b) => cursor_relation(&window, b),
-                None => (false, false),
+                Some(b) if b.width > 0.0 => cursor_relation(&window, b),
+                // Empty: the island is hidden, so clicks must reach the game below.
+                _ => (false, false),
             };
 
             let should_ignore = !inside;
