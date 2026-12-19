@@ -94,6 +94,13 @@ export function SettingsTab() {
                 onChange={(showMediaInPill) => update((s) => ({ ...s, island: { ...s.island, showMediaInPill } }))}
               />
             </SettingRow>
+            <SettingRow label="Game mode" description="The island disappears while a game or a video is full screen.">
+              <Toggle
+                label="Game mode"
+                checked={island.hideInFullscreen}
+                onChange={(hideInFullscreen) => update((s) => ({ ...s, island: { ...s.island, hideInFullscreen } }))}
+              />
+            </SettingRow>
           </BentoCard>
 
           <ClaudeBridgeSetting />
