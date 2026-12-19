@@ -12,7 +12,7 @@ export const FALLBACK: Settings = {
   updates: { channel: "stable", autoCheck: true },
   phone: { enabled: false, maxFileMb: 2048 },
   animations: { enabled: true, speed: 1, openDelayMs: 300, closeDelayMs: 450, tabTransitionMs: 140 },
-  island: { autoHideSeconds: 15, showMediaInPill: true },
+  island: { autoHideSeconds: 15, showMediaInPill: true, hideInFullscreen: true },
   timer: {
     focusMinutes: 25,
     shortBreakMinutes: 5,
