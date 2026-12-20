@@ -136,6 +136,13 @@ export function SettingsTab() {
                 onChange={(watchVideos) => update((s) => ({ ...s, mascot: { ...s.mascot, watchVideos } }))}
               />
             </SettingRow>
+            <SettingRow label="Eyes follow the mouse" description="Across the screen, or over the island under Wayland.">
+              <Toggle
+                label="Eyes follow the mouse"
+                checked={settings.mascot.followCursor}
+                onChange={(followCursor) => update((s) => ({ ...s, mascot: { ...s.mascot, followCursor } }))}
+              />
+            </SettingRow>
             <SettingRow label="Asleep at night">
               <Toggle
                 label="Asleep at night"
