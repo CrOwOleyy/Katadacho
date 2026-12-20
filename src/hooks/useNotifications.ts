@@ -1,6 +1,9 @@
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ipc } from "../lib/ipc";
 import { pulseMood } from "../lib/moodPulse";
+import { mayShow, type Moment } from "../lib/notificationRules";
+import { onIslandNotice } from "../lib/notifyIsland";
 import type { AiNotification } from "../lib/types/ai";
 import type { NotificationToast } from "../lib/types/notifications";
 import { useSettings } from "../store/SettingsContext";
@@ -14,28 +17,31 @@ const MAX_QUEUE = 20;
 
 /**
  * Notifications Windows à afficher dans l'Island. La plus récente est affichée, les autres sont
- * comptées. Chacune disparaît après la durée réglée.
+ * comptées. Chacune disparaît après la durée réglée. Each kind follows its own rule.
  */
-export function useNotifications() {
+export function useNotifications(moment: Moment) {
   const { settings } = useSettings();
-  const { enabled, displaySeconds } = settings.notifications;
+  const { enabled, doNotDisturb } = settings.notifications;
   const [queue, setQueue] = useState<Active[]>([]);
   const [now, setNow] = useState(() => Date.now());
-  const displayMs = useRef(displaySeconds * 1000);
-  const isEnabled = useRef(enabled);
-
-  displayMs.current = displaySeconds * 1000;
-  isEnabled.current = enabled;
+  const latest = useRef({ rules: settings.notifications, moment });
+  latest.current = { rules: settings.notifications, moment };
 
   useEffect(() => {
     const unlisteners: Array<() => void> = [];
     let active = true;
-    let aiCounter = 0;
+    // Negative ids, shared by the messages that do not come from the system.
+    let ownCounter = 0;
 
     const push = (toast: NotificationToast) => {
+      const { rules, moment: current } = latest.current;
+      if (!mayShow(rules, toast.kind, current)) return;
+      if (rules.soundEnabled && rules.rules[toast.kind].sound) {
+        ipc.playNotificationSound().catch((reason: unknown) => console.error("sound failed", reason));
+      }
       const arrival = Date.now();
       setNow(arrival);
-      setQueue((previous) => [...previous, { ...toast, expiresAt: arrival + displayMs.current }].slice(-MAX_QUEUE));
+      setQueue((previous) => [...previous, { ...toast, expiresAt: arrival + rules.displaySeconds * 1000 }].slice(-MAX_QUEUE));
     };
 
     const subscribe = <T,>(event: string, handler: (payload: T) => void) => {
@@ -47,18 +53,22 @@ export function useNotifications() {
         .catch((reason: unknown) => console.error(`${event} listener failed`, reason));
     };
 
-    subscribe<NotificationToast>("notification-arrived", (toast) => {
-      if (isEnabled.current) push(toast);
-    });
+    subscribe<NotificationToast>("notification-arrived", push);
 
-    // Messages envoyés par Claude Desktop via le pont MCP : demandés explicitement, donc affichés
-    // même si les notifications Windows sont coupées. Les identifiants négatifs évitent tout conflit.
+    // Messages envoyés par Claude Desktop via le pont MCP. Les identifiants négatifs évitent tout conflit.
     subscribe<AiNotification>("ai-notify", (message) => {
-      aiCounter += 1;
-      push({ id: -aiCounter, appName: "Claude", title: message.title, body: message.summary, createdMs: Date.now() });
+      ownCounter += 1;
+      push({ id: -ownCounter, kind: "claude", appName: "Claude", title: message.title, body: message.summary, createdMs: Date.now() });
       if (message.status === "done") pulseMood("happy");
       if (message.status === "error") pulseMood("sad");
     });
+
+    unlisteners.push(
+      onIslandNotice(({ kind, source, title, body }) => {
+        ownCounter += 1;
+        push({ id: -ownCounter, kind, appName: source, title, body, createdMs: Date.now() });
+      }),
+    );
 
     return () => {
       active = false;
@@ -80,8 +90,8 @@ export function useNotifications() {
 
   // La désactivation de la fonction vide immédiatement la file.
   useEffect(() => {
-    if (!enabled) setQueue([]);
-  }, [enabled]);
+    if (!enabled || doNotDisturb) setQueue([]);
+  }, [enabled, doNotDisturb]);
 
   const dismissCurrent = useCallback(() => {
     setQueue((previous) => previous.slice(0, -1));

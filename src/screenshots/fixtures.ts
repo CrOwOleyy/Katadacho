@@ -150,3 +150,42 @@ export function stats(tick: number): SystemStats {
     ],
   };
 }
+
+export const fileInfos: Record<string, { isFolder: boolean; size: number }> = {
+  "C:\\Users\\Sam\\Documents\\Invoice March.pdf": { isFolder: false, size: 248_000 },
+  "C:\\Users\\Sam\\Pictures\\Holiday photos": { isFolder: true, size: 0 },
+  "C:\\Users\\Sam\\Downloads\\presentation.pptx": { isFolder: false, size: 5_600_000 },
+};
+
+export const documents: Record<string, string> = {
+  tray: JSON.stringify([...Object.keys(fileInfos), "C:\\old.txt"]),
+  note: "Weekend\n[x] Book the train\n[ ] Buy a birthday card\n[ ] Water the plants\n\nDoor code: ask Sam",
+};
+
+export const city = { city: "Paris", latitude: 48.85, longitude: 2.35 };
+
+/** A few events around today, as an iCal file. The second one starts soon, to show a reminder. */
+export function calendar(): string {
+  const at = (days: number, hours: number, minutes = 0) => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    date.setHours(hours, minutes, 0, 0);
+    return date.toISOString().replace(/[-:]|\.\d+/g, "");
+  };
+  const event = (id: string, title: string, start: string, end: string, extra = "") =>
+    `BEGIN:VEVENT\r\nUID:${id}\r\nSUMMARY:${title}\r\nDTSTART:${start}\r\nDTEND:${end}\r\n${extra}END:VEVENT\r\n`;
+  return [
+    "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:demo\r\n",
+    event("1", "Team meeting", at(-14, 10), at(-14, 10, 30), "RRULE:FREQ=WEEKLY\r\n"),
+    event("2", "Lunch with Sam", at(0, 12, 30), at(0, 13, 30)),
+    event("3", "Dentist", at(3, 16), at(3, 16, 45)),
+    "END:VCALENDAR\r\n",
+  ].join("");
+}
+
+export const t3Threads = [
+  { id: "1", title: "Add the booking form", project: "harbor-site", status: "approval", event: "r1", updatedAt: "" },
+  { id: "2", title: "Speed up the search page", project: "harbor-site", status: "working", event: "2", updatedAt: "" },
+  { id: "3", title: "Write the import script", project: "ledger", status: "working", event: "3", updatedAt: "" },
+  { id: "4", title: "Fix the date picker", project: "ledger", status: "done", event: "4", updatedAt: "" },
+];

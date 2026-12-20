@@ -6,6 +6,8 @@ use serde::Serialize;
 #[serde(rename_all = "camelCase")]
 pub struct Toast {
     pub id: u32,
+    /// Which rule applies: `system`, `phone` or `updates`.
+    pub kind: &'static str,
     pub app_name: String,
     pub title: String,
     pub body: String,

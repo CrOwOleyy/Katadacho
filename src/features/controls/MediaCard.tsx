@@ -1,13 +1,11 @@
 import { Music, Pause, Play, SkipBack, SkipForward } from "lucide-react";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import { BentoCard } from "../../components/ui/BentoCard";
+import { useLyrics } from "../../hooks/useLyrics";
 import { useMedia } from "../../hooks/useMedia";
+import { usePlaybackPosition } from "../../hooks/usePlaybackPosition";
 import { ipc } from "../../lib/ipc";
-import type { MediaPosition } from "../../lib/types/media";
-
-const POSITION_POLL_MS = 1000;
-/** Fréquence de l'interpolation locale entre deux lectures de la position. */
-const TICK_MS = 250;
+import { LyricsView } from "../media/LyricsView";
 
 function formatTime(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
@@ -16,55 +14,9 @@ function formatTime(totalSeconds: number): string {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-/**
- * Position de lecture : lue côté Rust chaque seconde, puis interpolée localement pour que la barre
- * avance de façon fluide entre deux lectures.
- */
-function usePlaybackPosition(active: boolean) {
-  const [position, setPosition] = useState<MediaPosition | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  const fetchedAt = useRef(Date.now());
-
-  useEffect(() => {
-    if (!active) {
-      setPosition(null);
-      return;
-    }
-    let alive = true;
-
-    const poll = () => {
-      ipc
-        .mediaPosition()
-        .then((value) => {
-          if (!alive) return;
-          fetchedAt.current = Date.now();
-          setPosition(value);
-        })
-        .catch(() => {
-          if (alive) setPosition(null);
-        });
-    };
-
-    poll();
-    const pollId = window.setInterval(poll, POSITION_POLL_MS);
-    const tickId = window.setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => {
-      alive = false;
-      window.clearInterval(pollId);
-      window.clearInterval(tickId);
-    };
-  }, [active]);
-
-  if (!position) return { position: null, seconds: 0 };
-
-  const elapsed = position.playing ? (now - fetchedAt.current) / 1000 : 0;
-  const raw = position.positionSeconds + elapsed;
-  const seconds = position.durationSeconds ? Math.min(raw, position.durationSeconds) : raw;
-  return { position, seconds };
-}
-
 export function MediaCard() {
   const media = useMedia();
+  const lyrics = useLyrics(media);
   const { position, seconds } = usePlaybackPosition(media !== null);
   const [error, setError] = useState<string | null>(null);
 
@@ -165,6 +117,7 @@ export function MediaCard() {
           </div>
         </div>
       </div>
+      {lyrics && <LyricsView lines={lyrics} seconds={seconds} />}
       {error &&<p className="truncate text-[10px] text-red-400">{error}</p>}
     </BentoCard>
   );

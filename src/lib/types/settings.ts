@@ -9,6 +9,8 @@ export interface AnimationSettings {
 export interface IslandSettings {
   autoHideSeconds: number;
   showMediaInPill: boolean;
+  hideInFullscreen: boolean;
+  showLyrics: boolean;
 }
 
 export interface TimerSettings {
@@ -20,12 +22,23 @@ export interface TimerSettings {
   soundEnabled: boolean;
 }
 
+export type NotificationKind = "system" | "claude" | "calendar" | "phone" | "updates";
+
+export interface NotificationRule {
+  show: boolean;
+  sound: boolean;
+  duringFocus: boolean;
+  duringGames: boolean;
+}
+
 export interface NotificationSettings {
   enabled: boolean;
   displaySeconds: number;
   showBody: boolean;
   soundEnabled: boolean;
   blockedApps: string[];
+  doNotDisturb: boolean;
+  rules: Record<NotificationKind, NotificationRule>;
 }
 
 export interface ClipboardSettings {
@@ -55,6 +68,47 @@ export interface UpdateSettings {
   autoCheck: boolean;
 }
 
+export interface PhoneSettings {
+  enabled: boolean;
+  maxFileMb: number;
+}
+
+export type FocusModeId = "work" | "study" | "sleep" | "game";
+
+export interface FocusMode {
+  /** 0 = until the user ends it. */
+  minutes: number;
+  blockDistractions: boolean;
+  onlyClaude: boolean;
+  keepMusic: boolean;
+}
+
+export interface FocusSettings extends Record<FocusModeId, FocusMode> {
+  guard: boolean;
+  breathSeconds: number;
+  sites: string[];
+  words: string[];
+}
+
+export interface WeatherSettings {
+  /** Empty = no weather. */
+  city: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface CalendarSettings {
+  /** Secret iCal link. Empty = no calendar. */
+  url: string;
+  remind: boolean;
+}
+
+export interface MailSettings {
+  /** Empty = no mailbox. */
+  address: string;
+  server: string;
+}
+
 export interface Settings {
   mascot: MascotSettings;
   hotkeys: HotkeySettings;
@@ -64,4 +118,9 @@ export interface Settings {
   notifications: NotificationSettings;
   clipboard: ClipboardSettings;
   updates: UpdateSettings;
+  phone: PhoneSettings;
+  focus: FocusSettings;
+  weather: WeatherSettings;
+  calendar: CalendarSettings;
+  mail: MailSettings;
 }

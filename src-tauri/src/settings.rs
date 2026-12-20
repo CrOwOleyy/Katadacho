@@ -46,6 +46,10 @@ pub struct IslandSettings {
     /// Secondes avant que l'Island se cache une fois repliée. 0 = ne jamais se cacher.
     pub auto_hide_seconds: u32,
     pub show_media_in_pill: bool,
+    /// Hides the island while a game or a video fills its screen.
+    pub hide_in_fullscreen: bool,
+    /// Looks up the lyrics of the song on lrclib.net. Off by default: it sends the title and the artist.
+    pub show_lyrics: bool,
 }
 
 impl Default for IslandSettings {
@@ -53,6 +57,8 @@ impl Default for IslandSettings {
         Self {
             auto_hide_seconds: 15,
             show_media_in_pill: true,
+            hide_in_fullscreen: true,
+            show_lyrics: false,
         }
     }
 }
@@ -82,6 +88,49 @@ impl Default for TimerSettings {
     }
 }
 
+/// What one kind of notification may do.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct NotificationRule {
+    pub show: bool,
+    /// Plays a sound, if sounds are on at all.
+    pub sound: bool,
+    /// Also during a focus mode where only Claude can reach the user.
+    pub during_focus: bool,
+    /// Also while game mode hides the island.
+    pub during_games: bool,
+}
+
+impl Default for NotificationRule {
+    fn default() -> Self {
+        Self { show: true, sound: true, during_focus: false, during_games: false }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct NotificationRules {
+    /// Apps of the PC.
+    pub system: NotificationRule,
+    pub claude: NotificationRule,
+    pub calendar: NotificationRule,
+    pub phone: NotificationRule,
+    pub updates: NotificationRule,
+}
+
+impl Default for NotificationRules {
+    fn default() -> Self {
+        let rule = NotificationRule::default();
+        Self {
+            system: rule,
+            claude: NotificationRule { during_focus: true, ..rule },
+            calendar: rule,
+            phone: rule,
+            updates: NotificationRule { sound: false, ..rule },
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase", default)]
 pub struct NotificationSettings {
@@ -93,6 +142,9 @@ pub struct NotificationSettings {
     pub sound_enabled: bool,
     /// Noms d'applications dont les notifications sont ignorées.
     pub blocked_apps: Vec<String>,
+    /// Nothing is shown at all while this is on.
+    pub do_not_disturb: bool,
+    pub rules: NotificationRules,
 }
 
 impl Default for NotificationSettings {
@@ -103,6 +155,8 @@ impl Default for NotificationSettings {
             show_body: true,
             sound_enabled: false,
             blocked_apps: Vec::new(),
+            do_not_disturb: false,
+            rules: NotificationRules::default(),
         }
     }
 }
@@ -195,6 +249,107 @@ impl Default for UpdateSettings {
     }
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PhoneSettings {
+    /// Listens for paired phones on the local network. Off until the user turns it on.
+    pub enabled: bool,
+    /// Largest file a phone may send, in megabytes.
+    pub max_file_mb: u32,
+}
+
+impl Default for PhoneSettings {
+    fn default() -> Self {
+        Self { enabled: false, max_file_mb: 2048 }
+    }
+}
+
+/// Where to show the weather for. Nothing is looked up while `city` is empty.
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct WeatherSettings {
+    pub city: String,
+    pub latitude: f64,
+    pub longitude: f64,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CalendarSettings {
+    /// Secret iCal link of the user's calendar. Empty = no calendar.
+    pub url: String,
+    /// Announces events ten minutes before they start.
+    pub remind: bool,
+}
+
+impl Default for CalendarSettings {
+    fn default() -> Self {
+        Self { url: String::new(), remind: true }
+    }
+}
+
+/// Mailbox whose unread messages are counted. The password is kept by the system, not here.
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MailSettings {
+    /// Empty = no mailbox.
+    pub address: String,
+    /// IMAP server.
+    pub server: String,
+}
+
+/// What happens while one of the focus modes is on.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FocusMode {
+    /// Length in minutes. 0 = until the user ends it.
+    pub minutes: u32,
+    /// Sets distracting sites and apps aside.
+    pub block_distractions: bool,
+    /// Holds back every notification except the messages from Claude.
+    pub only_claude: bool,
+    /// Pauses what is playing at the start when `false`.
+    pub keep_music: bool,
+}
+
+impl Default for FocusMode {
+    fn default() -> Self {
+        Self { minutes: 50, block_distractions: true, only_claude: true, keep_music: true }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FocusSettings {
+    /// A short breathing pause before a distracting site or app, even without a focus mode.
+    pub guard: bool,
+    /// Length of the pause, in seconds.
+    pub breath_seconds: u32,
+    /// Distracting sites and apps, by identifier (the list lives in the interface).
+    pub sites: Vec<String>,
+    /// More words to look for in window titles.
+    pub words: Vec<String>,
+    pub work: FocusMode,
+    pub study: FocusMode,
+    pub sleep: FocusMode,
+    pub game: FocusMode,
+}
+
+impl Default for FocusSettings {
+    fn default() -> Self {
+        Self {
+            guard: false,
+            breath_seconds: 5,
+            sites: ["youtube", "tiktok", "instagram"].map(String::from).to_vec(),
+            words: Vec::new(),
+            work: FocusMode::default(),
+            study: FocusMode { minutes: 25, ..FocusMode::default() },
+            sleep: FocusMode { minutes: 0, block_distractions: false, keep_music: false, ..FocusMode::default() },
+            game: FocusMode { minutes: 0, block_distractions: false, ..FocusMode::default() },
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -206,6 +361,11 @@ pub struct Settings {
     pub clipboard: ClipboardSettings,
     pub mascot: MascotSettings,
     pub updates: UpdateSettings,
+    pub phone: PhoneSettings,
+    pub focus: FocusSettings,
+    pub weather: WeatherSettings,
+    pub calendar: CalendarSettings,
+    pub mail: MailSettings,
 }
 
 impl Settings {
@@ -233,6 +393,18 @@ impl Settings {
 
         self.mascot.night_start_hour = self.mascot.night_start_hour.min(23);
         self.mascot.night_end_hour = self.mascot.night_end_hour.min(23);
+
+        self.weather.latitude = self.weather.latitude.clamp(-90.0, 90.0);
+        self.weather.longitude = self.weather.longitude.clamp(-180.0, 180.0);
+
+        let f = &mut self.focus;
+        f.breath_seconds = f.breath_seconds.clamp(3, 30);
+        f.words.retain(|word| !word.trim().is_empty());
+        for mode in [&mut f.work, &mut f.study, &mut f.sleep, &mut f.game] {
+            mode.minutes = mode.minutes.min(600);
+        }
+
+        self.phone.max_file_mb = self.phone.max_file_mb.clamp(1, 20_480);
 
         if !crate::launcher::hotkey::CHOICES.contains(&self.hotkeys.launcher.as_str()) {
             self.hotkeys.launcher = crate::launcher::hotkey::DEFAULT_CHOICE.to_string();
@@ -287,10 +459,13 @@ pub fn save_settings(
         )
     })?;
 
-    let previous_hotkey = state.snapshot().hotkeys.launcher;
+    let previous = state.snapshot();
     *state.0.write().unwrap_or_else(|e| e.into_inner()) = settings.clone();
-    if previous_hotkey != settings.hotkeys.launcher {
+    if previous.hotkeys.launcher != settings.hotkeys.launcher {
         crate::launcher::hotkey::apply(&app, &settings.hotkeys.launcher);
+    }
+    if previous.phone.enabled != settings.phone.enabled {
+        crate::phone::apply(&app, settings.phone.enabled);
     }
     let _ = app.emit(EVENT_SETTINGS_CHANGED, settings.clone());
     Ok(settings)
@@ -325,13 +500,38 @@ mod tests {
         settings.animations.speed = 99.0;
         settings.timer.focus_minutes = 0;
         settings.notifications.display_seconds = 0;
+        settings.focus.breath_seconds = 0;
+        settings.focus.sleep.minutes = 9999;
         settings.notifications.blocked_apps = vec!["  ".into(), "Discord".into()];
 
         let clean = settings.sanitized();
         assert_eq!(clean.animations.speed, 3.0);
         assert_eq!(clean.timer.focus_minutes, 1);
         assert_eq!(clean.notifications.display_seconds, 2);
+        assert_eq!(clean.focus.breath_seconds, 3);
+        assert_eq!(clean.focus.sleep.minutes, 600);
         assert_eq!(clean.notifications.blocked_apps, vec!["Discord".to_string()]);
+    }
+}
+
+#[cfg(test)]
+mod phone_tests {
+    use super::*;
+
+    #[test]
+    fn the_phone_link_is_off_by_default() {
+        assert!(!Settings::default().phone.enabled);
+        let from_old_settings: Settings = serde_json::from_str(r#"{"timer":{"focusMinutes":50}}"#).unwrap();
+        assert!(!from_old_settings.phone.enabled);
+    }
+
+    #[test]
+    fn the_file_size_limit_stays_in_range() {
+        let mut settings = Settings::default();
+        settings.phone.max_file_mb = 0;
+        assert_eq!(settings.clone().sanitized().phone.max_file_mb, 1);
+        settings.phone.max_file_mb = u32::MAX;
+        assert_eq!(settings.sanitized().phone.max_file_mb, 20_480);
     }
 }
 

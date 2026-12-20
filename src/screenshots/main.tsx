@@ -15,13 +15,19 @@ import { FALLBACK, SettingsProvider } from "../store/SettingsContext";
 import * as fixtures from "./fixtures";
 
 /** Each scene opens the island on one tab; `pill` keeps it collapsed, `mixer` scrolls Controls down. */
-const SCENES = ["pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "settings"] as const;
+const SCENES = ["pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "guard", "day", "chat", "t3code", "t3code-pair", "lyrics", "settings"] as const;
 type Scene = (typeof SCENES)[number];
 
 const requested = new URLSearchParams(window.location.search).get("scene");
 const scene: Scene = SCENES.includes(requested as Scene) ? (requested as Scene) : "controls";
 
-const settings = { ...FALLBACK, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
+const settings = { ...FALLBACK, mail: { address: "sam@example.com", server: "imap.example.com" }, weather: fixtures.city, calendar: { url: scene === "day" ? "https://example.com/demo.ics" : "", remind: true }, focus: { ...FALLBACK.focus, guard: scene === "guard" }, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
+// Made-up lines, so that no real song is shown nor looked up.
+if (scene === "lyrics") {
+  settings.island.showLyrics = true;
+  const lines = Array.from({ length: 40 }, (_, i) => `[00:${String(i * 3).padStart(2, "0")}.00] Line number ${i + 1} of a made-up song`);
+  window.fetch = async () => Response.json([{ duration: fixtures.mediaPosition.durationSeconds, syncedLyrics: lines.join("\n") }]);
+}
 const timer = scene === "timer" ? fixtures.focusTimer : fixtures.idleTimer;
 const timers: number[] = [];
 
@@ -85,6 +91,22 @@ mockIPC(
         return null;
       case "get_clipboard_history":
         return fixtures.clipboard();
+      case "ask_claude": {
+        const channel = payload.onText as { onmessage: (text: string) => void };
+        channel.onmessage("Here is a short plan:\n\n1. Write the **outline**\n2. Draft one part a day\n3. Keep `Friday` to review");
+        return { sessionId: "demo" };
+      }
+      case "t3code_state":
+        if (scene === "t3code-pair") return { state: "unpaired" };
+        return scene === "t3code" ? { state: "connected", threads: fixtures.t3Threads } : { state: "absent" };
+      case "count_unread_mail":
+        return 4;
+      case "fetch_calendar":
+        return fixtures.calendar();
+      case "get_document":
+        return fixtures.documents[String(payload.name)] ?? null;
+      case "get_file_infos":
+        return (payload.paths as string[]).map((path) => fixtures.fileInfos[path] ?? null);
       case "search_launcher":
         return String(payload.query ?? "").trim() ? fixtures.launcherResults : [];
       case "timer_get":
@@ -95,6 +117,8 @@ mockIPC(
         return [{ path: "claude_desktop_config.json", exists: true, installed: true, upToDate: true }];
       case "get_notification_access":
         return "allowed";
+      case "get_foreground_app":
+        return scene === "guard" ? { process: "chrome.exe", title: "Cat video - YouTube - Google Chrome" } : null;
       case "get_idle_seconds":
         return 0;
       case "is_fullscreen_app_active":
@@ -111,7 +135,7 @@ mockIPC(
 const wait = (milliseconds: number) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 
 function clickButton(label: string) {
-  const button = [...document.querySelectorAll("button")].find((element) => element.textContent?.trim() === label);
+  const button = [...document.querySelectorAll("button")].find((element) => element.ariaLabel === label);
   button?.click();
 }
 
@@ -127,12 +151,18 @@ const TAB_LABELS: Partial<Record<Scene, string>> = {
   clipboard: "Clipboard",
   launcher: "Launcher",
   timer: "Timer",
+  files: "Files",
+  day: "Day",
+  chat: "Claude",
+  t3code: "T3 Code",
+  "t3code-pair": "T3 Code",
+  note: "Note",
   settings: "Settings",
 };
 
 async function play() {
   await wait(800);
-  if (scene !== "pill") {
+  if (scene !== "pill" && scene !== "guard" && scene !== "lyrics") {
     // The pill is the first element inside the island root: a click opens the menu.
     (document.querySelector("#root > div > div") as HTMLElement | null)?.click();
     await wait(700);

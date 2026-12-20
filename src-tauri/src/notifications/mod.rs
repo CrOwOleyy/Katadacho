@@ -11,6 +11,12 @@ pub use types::{Access, Toast};
 
 pub const EVENT_NOTIFICATION: &str = "notification-arrived";
 
+/// The interface knows whether a notification is shown, so it asks for the sound.
+#[tauri::command]
+pub fn play_notification_sound() {
+    crate::sound::play_notification();
+}
+
 fn is_blocked(settings: &NotificationSettings, toast: &Toast) -> bool {
     let app = toast.app_name.to_lowercase();
     settings.blocked_apps.iter().any(|blocked| blocked.trim().to_lowercase() == app)
@@ -117,9 +123,6 @@ mod windows_watch {
                                 if is_blocked(&settings, &toast) {
                                     continue;
                                 }
-                                if settings.sound_enabled {
-                                    crate::sound::play_notification();
-                                }
                                 let _ = app.emit(EVENT_NOTIFICATION, toast);
                             }
                         }
@@ -141,7 +144,7 @@ mod tests {
     use super::*;
 
     fn toast(id: u32, app: &str, created_ms: i64) -> Toast {
-        Toast { id, app_name: app.into(), title: "t".into(), body: String::new(), created_ms }
+        Toast { id, kind: "system", app_name: app.into(), title: "t".into(), body: String::new(), created_ms }
     }
 
     #[cfg(windows)]

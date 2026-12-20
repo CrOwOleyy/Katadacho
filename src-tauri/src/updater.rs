@@ -114,6 +114,7 @@ pub fn start(app: AppHandle) {
                 match check(&app).await {
                     Ok(Some(info)) => {
                         let toast = Toast {
+                            kind: "updates",
                             id: UPDATE_TOAST_ID,
                             app_name: "Katadacho".into(),
                             title: format!("Version {} is available", info.version),

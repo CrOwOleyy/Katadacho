@@ -65,7 +65,7 @@ fn to_toast(id: u32, body: NotifyBody) -> Option<Toast> {
     // Sans résumé, le corps fait office de titre.
     let (title, body) = if title.is_empty() { (body, String::new()) } else { (title, body) };
     let created_ms = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
-    Some(Toast { id, app_name: app_name(&name, &hints), title, body, created_ms })
+    Some(Toast { id, kind: "system", app_name: app_name(&name, &hints), title, body, created_ms })
 }
 
 fn monitor(app: &AppHandle, next_id: &mut u32) -> Result<(), String> {
@@ -93,9 +93,6 @@ fn monitor(app: &AppHandle, next_id: &mut u32) -> Result<(), String> {
         };
         if is_blocked(&settings, &toast) {
             continue;
-        }
-        if settings.sound_enabled {
-            crate::sound::play_notification();
         }
         let _ = app.emit(EVENT_NOTIFICATION, toast);
     }

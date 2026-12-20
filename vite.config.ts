@@ -27,7 +27,8 @@ export default defineConfig(() => ({
       : undefined,
     watch: {
       // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
+      // The phone app builds into mobile/, which would reload the island on every Android build.
+      ignored: ["**/src-tauri/**", "**/mobile/**"],
     },
   },
 }));

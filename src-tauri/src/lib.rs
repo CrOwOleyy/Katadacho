@@ -1,18 +1,24 @@
+mod calendar;
+mod chat;
 mod clipboard;
 #[cfg(windows)]
 mod com;
 mod controls;
 mod db;
+mod documents;
+mod file_tray;
 mod app_context;
 mod fullscreen;
 mod icon_theme;
 mod idle;
 mod launcher;
 pub mod mcp;
+mod mail;
 mod media;
 mod platform;
 pub mod memory;
 mod notifications;
+mod phone;
 mod settings;
 mod sound;
 mod state;
@@ -21,6 +27,8 @@ mod telemetry;
 mod timer;
 mod tray;
 mod updater;
+mod t3code;
+mod vault;
 mod window;
 
 use tauri::{Emitter, Manager};
@@ -38,6 +46,8 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(ClickThroughState::default())
         .manage(launcher::Launcher::default())
@@ -46,6 +56,8 @@ pub fn run() {
         .manage(mcp::bridge::PendingQuestions::default())
         .manage(launcher::hotkey::HotkeyState::default())
         .manage(updater::PendingUpdate::default())
+        .manage(phone::PhoneLink::default())
+        .manage(chat::Chat::default())
         .setup(|app| {
             let data_dir = app.path().local_data_dir()?.join("Katadacho");
             let database = db::Database::open(&data_dir)?;
@@ -63,6 +75,7 @@ pub fn run() {
             timer::start(app.handle().clone());
             notifications::start(app.handle().clone());
             updater::start(app.handle().clone());
+            phone::start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -99,7 +112,12 @@ pub fn run() {
             mcp::uninstall_claude_mcp_bridge,
             mcp::answer_ai_question,
             app_context::get_foreground_app,
+            app_context::set_aside_window,
+            app_context::bring_back_window,
             fullscreen::is_fullscreen_app_active,
+            mail::connect_mail,
+            mail::disconnect_mail,
+            mail::count_unread_mail,
             media::get_media_state,
             media::levels::start_audio_levels,
             media::levels::stop_audio_levels,
@@ -108,6 +126,16 @@ pub fn run() {
             media::controls::media_previous,
             media::controls::media_seek,
             media::controls::media_position,
+            file_tray::get_file_infos,
+            calendar::fetch_calendar,
+            chat::ask_claude,
+            chat::stop_claude,
+            t3code::t3code_state,
+            t3code::connect_t3code,
+            t3code::disconnect_t3code,
+            t3code::open_t3code,
+            documents::get_document,
+            documents::save_document,
             settings::get_settings,
             settings::save_settings,
             settings::reset_settings,
@@ -121,9 +149,18 @@ pub fn run() {
             timer::timer_reset,
             timer::timer_skip,
             notifications::get_notification_access,
+            notifications::play_notification_sound,
             notifications::request_notification_access,
             updater::check_for_update,
             updater::install_update,
+            phone::phone_status,
+            phone::phone_start_pairing,
+            phone::phone_cancel_pairing,
+            phone::phone_answer_pairing,
+            phone::phone_remove_device,
+            phone::phone_share_files,
+            phone::phone_cancel_share,
+            phone::phone_open_inbox,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

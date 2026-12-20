@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import type { GhostMood } from "../../components/mascot/mood";
 import { Soul } from "../../components/soul/Soul";
 import type { MediaInfo } from "../../lib/types/media";
+import { CurrentLyric } from "./LyricsView";
+import type { LyricLine } from "./lyrics";
 import { Waveform } from "./Waveform";
 
 interface MediaPillProps {
@@ -11,10 +13,12 @@ interface MediaPillProps {
   /** Puce du minuteur, affichée avant l'heure quand un minuteur est actif. */
   timerChip?: ReactNode;
   mood?: GhostMood;
+  /** Lyrics of the song, shown while it plays. */
+  lyrics?: LyricLine[] | null;
 }
 
 /** Contenu de la pilule repliée : Soul, pochette et onde sonore du média en cours, puis l'heure. */
-export function MediaPill({ media, time, timerChip, mood = "idle" }: MediaPillProps) {
+export function MediaPill({ media, time, timerChip, mood = "idle", lyrics = null }: MediaPillProps) {
   const label = media ? [media.title, media.artist].filter(Boolean).join(" · ") : undefined;
 
   return (
@@ -35,6 +39,7 @@ export function MediaPill({ media, time, timerChip, mood = "idle" }: MediaPillPr
             )}
           </div>
           <Waveform active={media.playing} />
+          {lyrics && <CurrentLyric lines={lyrics} />}
         </>
       )}
 

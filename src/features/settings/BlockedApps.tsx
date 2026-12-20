@@ -4,10 +4,11 @@ import { useState } from "react";
 interface BlockedAppsProps {
   apps: string[];
   onChange: (apps: string[]) => void;
+  placeholder?: string;
 }
 
 /** Liste de noms d'applications dont les notifications sont ignorées. */
-export function BlockedApps({ apps, onChange }: BlockedAppsProps) {
+export function BlockedApps({ apps, onChange, placeholder = "App to ignore (for example Discord)" }: BlockedAppsProps) {
   const [draft, setDraft] = useState("");
 
   const add = () => {
@@ -30,7 +31,7 @@ export function BlockedApps({ apps, onChange }: BlockedAppsProps) {
           onKeyDown={(event) => {
             if (event.key === "Enter") add();
           }}
-          placeholder="App to ignore (for example Discord)"
+          placeholder={placeholder}
           className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs outline-none placeholder:text-white/35 focus:border-[color:var(--accent-color)]"
         />
         <button
@@ -48,7 +49,7 @@ export function BlockedApps({ apps, onChange }: BlockedAppsProps) {
               {app}
               <button
                 type="button"
-                aria-label={`Stop ignoring ${app}`}
+                aria-label={`Remove ${app}`}
                 onClick={() => onChange(apps.filter((item) => item !== app))}
                 className="rounded-full p-0.5 text-white/50 hover:bg-white/10 hover:text-white"
               >

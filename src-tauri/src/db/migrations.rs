@@ -21,6 +21,14 @@ const MIGRATIONS: &[&str] = &[
         value TEXT NOT NULL
     );",
     "ALTER TABLE clipboard_items ADD COLUMN is_sensitive INTEGER NOT NULL DEFAULT 0;",
+    // Phones paired with this PC. Only a hash of each device key is kept.
+    "CREATE TABLE phone_devices (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        key_hash TEXT NOT NULL UNIQUE,
+        paired_at INTEGER NOT NULL,
+        last_seen_at INTEGER
+    );",
 ];
 
 pub fn run(connection: &Connection) -> rusqlite::Result<()> {

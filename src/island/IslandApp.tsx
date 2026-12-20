@@ -1,43 +1,69 @@
 import { listen } from "@tauri-apps/api/event";
 import { motion, AnimatePresence } from "motion/react";
-import { Activity, ClipboardList, Search, Settings as SettingsIcon, SlidersHorizontal, Timer as TimerIcon, X } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { Activity, Bot, CalendarDays, ClipboardList, Inbox, MessageCircle, NotebookPen, Search, Settings as SettingsIcon, SlidersHorizontal, Smartphone, Timer as TimerIcon, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { ChatTab } from "../features/chat/ChatTab";
 import { ClipboardTab } from "../features/clipboard/ClipboardTab";
 import { ControlsTab } from "../features/controls/ControlsTab";
 import { DashboardTab } from "../features/dashboard/DashboardTab";
+import { DayTab } from "../features/day/DayTab";
+import { FilesTab } from "../features/files/FilesTab";
 import { LauncherTab } from "../features/launcher/LauncherTab";
+import { FocusModesCard } from "../features/focus/FocusModesCard";
+import { GuardCard } from "../features/focus/GuardCard";
+import { needsUser } from "../features/t3code/news";
+import { NoteTab } from "../features/note/NoteTab";
+import { PhoneTab } from "../features/phone/PhoneTab";
 import { SettingsTab } from "../features/settings/SettingsTab";
 import { AiQuestionCard } from "../features/ai/AiQuestionCard";
 import { NotificationBanner } from "../features/notifications/NotificationBanner";
+import { T3CodeChip } from "../features/t3code/T3CodeChip";
+import { T3CodeTab } from "../features/t3code/T3CodeTab";
 import { TimerChip } from "../features/timer/TimerChip";
 import { TimerTab } from "../features/timer/TimerTab";
 import { useNotifications } from "../hooks/useNotifications";
 import { useAiQuestion } from "../hooks/useAiQuestion";
+import { usePairRequest } from "../hooks/usePairRequest";
+import { useFileDrop } from "../hooks/useFileDrop";
+import { useFileTray } from "../hooks/useFileTray";
+import { ipc } from "../lib/ipc";
+import { useChat } from "../hooks/useChat";
+import { useCalendar } from "../hooks/useCalendar";
+import { useFocusGuard } from "../hooks/useFocusGuard";
+import { useFocusMode } from "../hooks/useFocusMode";
 import { useFullscreenApp } from "../hooks/useFullscreenApp";
 import { useVideoApp } from "../hooks/useVideoApp";
 import { useMoodPulse } from "../hooks/useMoodPulse";
 import { useSystemIdle } from "../hooks/useSystemIdle";
 import { isNight } from "../lib/night";
+import { useT3Code } from "../hooks/useT3Code";
 import { useTimer } from "../hooks/useTimer";
 import type { GhostMood } from "../components/mascot/mood";
 import { pickMood } from "../components/mascot/pickMood";
 import { Soul } from "../components/soul/Soul";
 import { MediaPill } from "../features/media/MediaPill";
+import { useLyrics } from "../hooks/useLyrics";
 import { useMedia } from "../hooks/useMedia";
 import { useClickThroughBounds } from "../hooks/useClickThrough";
 import { useMotionConfig } from "../hooks/useMotion";
 import { useSettings } from "../store/SettingsContext";
 
 const HIDDEN = { width: 200, height: 4 };
+/** Nothing left on screen, not even the thin bar. */
+const GONE = { width: 0, height: 0 };
 const IDLE_HEIGHT = 36;
 /** Taille de la pilule pendant l'affichage d'une notification. */
 const BANNER = { width: 460, height: 68 };
 /** Taille de la pilule quand Claude pose une question avec des boutons. */
 const QUESTION = { width: 520, height: 124 };
+/** Pill size during the breathing pause of the focus guard. */
+const GUARD = { width: 520, height: 132 };
 /** Largeur de la pilule repliée : base, plus la place du média et du minuteur quand ils sont affichés. */
 const IDLE_BASE_WIDTH = 180;
 const IDLE_MEDIA_EXTRA = 90;
 const IDLE_TIMER_EXTRA = 74;
+const IDLE_LYRICS_EXTRA = 230;
+const IDLE_AGENTS_EXTRA = 50;
 const EXPANDED = { width: 760, height: 480 };
 const CLOCK_TICK_MS = 30_000;
 /** Inactivité au bout de laquelle la mascotte s'endort. */
@@ -45,14 +71,20 @@ const SLEEP_AFTER_SECONDS = 60;
 /** Fermeture d'un menu ouvert au clavier si la souris n'est jamais venue dessus. */
 const ABANDONED_CLOSE_MS = 20_000;
 
-type Tab = "controls" | "dashboard" | "clipboard" | "launcher" | "timer" | "settings";
+type Tab = "controls" | "dashboard" | "day" | "chat" | "t3code" | "phone" | "files" | "clipboard" | "launcher" | "timer" | "note" | "settings";
 
 const TABS: { id: Tab; label: string; icon: ComponentType<{ size?: number }> }[] = [
   { id: "controls", label: "Controls", icon: SlidersHorizontal },
   { id: "dashboard", label: "Dashboard", icon: Activity },
+  { id: "day", label: "Day", icon: CalendarDays },
+  { id: "chat", label: "Claude", icon: MessageCircle },
+  { id: "t3code", label: "T3 Code", icon: Bot },
+  { id: "phone", label: "Phone", icon: Smartphone },
+  { id: "files", label: "Files", icon: Inbox },
   { id: "clipboard", label: "Clipboard", icon: ClipboardList },
   { id: "launcher", label: "Launcher", icon: Search },
   { id: "timer", label: "Timer", icon: TimerIcon },
+  { id: "note", label: "Note", icon: NotebookPen },
   { id: "settings", label: "Settings", icon: SettingsIcon },
 ];
 
@@ -87,11 +119,51 @@ export function IslandApp() {
   const { settings } = useSettings();
   const { spring, fade, tabSeconds } = useMotionConfig();
   const { openDelayMs, closeDelayMs } = settings.animations;
-  const { autoHideSeconds, showMediaInPill } = settings.island;
+  const { autoHideSeconds, showMediaInPill, hideInFullscreen } = settings.island;
   const media = showMediaInPill ? mediaInfo : null;
+  const foundLyrics = useLyrics(media);
+  const lyrics = media?.playing ? foundLyrics : null;
   const { snapshot: timer, finished } = useTimer();
-  const { current: toast, pending, dismissCurrent } = useNotifications();
-  const { question: aiQuestion, answer: answerAiQuestion, error: aiQuestionError } = useAiQuestion();
+  const focus = useFocusMode(timer.status, mediaInfo?.playing ?? false);
+  const guard = useFocusGuard(focus.active !== null && settings.focus[focus.active].blockDistractions);
+  const guardStop = guard.stop;
+  const gaming = useFullscreenApp(hideInFullscreen, true);
+  const { current: toast, pending, dismissCurrent } = useNotifications({
+    focus: focus.active !== null && settings.focus[focus.active].onlyClaude,
+    gaming,
+  });
+  const { question: claudeQuestion, answer: answerAiQuestion, error: claudeQuestionError } = useAiQuestion();
+  const { request: pairRequest, answer: answerPairRequest, error: pairRequestError } = usePairRequest();
+  const calendar = useCalendar();
+  const chat = useChat(expanded && tab === "chat");
+  const t3code = useT3Code();
+  const agents = t3code.state?.state === "connected" ? t3code.state.threads : [];
+  const agentsVisible = agents.some((thread) => thread.status === "working" || needsUser(thread));
+  const tray = useFileTray();
+  // Files dragged onto the island open it on the tray, or stay on the Phone tab when it is already open.
+  const dragging = useFileDrop({
+    onEnter: () => {
+      clearHoverTimer();
+      setVisible(true);
+      setExpanded(true);
+      if (!expanded || tab !== "phone") setTab("files");
+    },
+    onDrop: (paths, target) => {
+      if (target !== "phone") return tray.add(paths);
+      // The PC tells the user what happened, so there is nothing to show from here.
+      ipc.phoneShareFiles(paths).catch((reason: unknown) => console.error("sharing failed", reason));
+    },
+  });
+  // A phone asking to be paired uses the same place in the pill as a question from Claude, and comes first.
+  // Its id is negative so it can never be mistaken for a Claude question.
+  const aiQuestion = useMemo(
+    () =>
+      pairRequest
+        ? { id: -pairRequest.id, question: `Allow ${pairRequest.name} to send and receive files?`, options: ["Allow", "Refuse"] }
+        : claudeQuestion,
+    [pairRequest, claudeQuestion],
+  );
+  const aiQuestionError = pairRequest ? pairRequestError : claudeQuestionError;
 
   // Sans clavier ni souris depuis une minute, la mascotte s'endort.
   const userIdle = useSystemIdle(SLEEP_AFTER_SECONDS);
@@ -109,14 +181,17 @@ export function IslandApp() {
     pulse: mascotSettings.happyOnTasks || moodPulse === "sad" ? moodPulse : null,
     timerFinished: finished !== null,
     timerRunning: timer.status === "running",
-    timerPhase: timer.phase,
+    timerPhase: focus.active === "work" || focus.active === "study" ? "focus" : timer.phase,
     fullscreenApp,
     videoApp,
     mediaPlaying: media?.playing ?? false,
     userIdle,
-    night,
+    night: night || focus.active === "sleep",
   });
   const timerVisible = timer.status !== "idle";
+  // Game mode: gone while an app fills the island's screen, unless a shortcut opened the menu or a rule lets a
+  // notification through.
+  const gone = gaming && !expanded && !guardStop && !toast;
 
   useClickThroughBounds(pillRef);
 
@@ -125,10 +200,10 @@ export function IslandApp() {
   // L'Island se cache après le délai réglé une fois repliée (0 = jamais). Tant que le menu est
   // déployé ou qu'un minuteur est actif, le compte à rebours est suspendu.
   useEffect(() => {
-    if (!visible || expanded || autoHideSeconds === 0 || timerVisible || toast !== null || aiQuestion !== null) return;
+    if (!visible || expanded || autoHideSeconds === 0 || timerVisible || toast !== null || aiQuestion !== null || guardStop) return;
     const timeout = window.setTimeout(() => setVisible(false), autoHideSeconds * 1000);
     return () => window.clearTimeout(timeout);
-  }, [visible, expanded, autoHideSeconds, timerVisible, toast, aiQuestion]);
+  }, [visible, expanded, autoHideSeconds, timerVisible, toast, aiQuestion, guardStop]);
 
   // Une phase du minuteur se termine : l'Island réapparaît, même si elle était cachée.
   useEffect(() => {
@@ -141,6 +216,13 @@ export function IslandApp() {
     if (aiQuestionId !== undefined) setVisible(true);
   }, [aiQuestionId]);
 
+  // The guard takes the place of the menu, if it was open.
+  useEffect(() => {
+    if (!guardStop) return;
+    setVisible(true);
+    setExpanded(false);
+  }, [guardStop]);
+
   // Une notification arrive : l'Island réapparaît, même si elle était cachée.
   const toastId = toast?.id;
   useEffect(() => {
@@ -150,11 +232,13 @@ export function IslandApp() {
   // Un menu ouvert au clavier (Alt+Space) puis abandonné se referme tout seul.
   useEffect(() => {
     if (!expanded) return;
+    // The Phone tab stays open: the user leaves it to fetch files in the explorer, then comes back.
+    if (tab === "phone") return;
     const timeout = window.setTimeout(() => {
       if (!pointerInside.current && !isTyping(pillRef.current)) setExpanded(false);
     }, ABANDONED_CLOSE_MS);
     return () => window.clearTimeout(timeout);
-  }, [expanded, launcherFocus]);
+  }, [expanded, launcherFocus, tab]);
 
   // Échap ferme le menu déployé sans cacher l'Island.
   useEffect(() => {
@@ -219,7 +303,7 @@ export function IslandApp() {
     if (!visible) setVisible(true);
     if (!expanded) {
       // Pendant une notification, le survol sert à la lire : il n'ouvre pas le menu.
-      if (toast || aiQuestion) return;
+      if (toast || aiQuestion || guardStop) return;
       hoverTimer.current = window.setTimeout(() => setExpanded(true), openDelayMs);
     }
   };
@@ -227,34 +311,35 @@ export function IslandApp() {
   const handleLeave = () => {
     pointerInside.current = false;
     clearHoverTimer();
-    if (!expanded) return;
+    if (!expanded || tab === "phone") return;
     hoverTimer.current = window.setTimeout(() => {
       if (!pointerInside.current && !isTyping(pillRef.current)) setExpanded(false);
     }, closeDelayMs);
   };
 
   const idleSize = {
-    width: IDLE_BASE_WIDTH + (media ? IDLE_MEDIA_EXTRA : 0) + (timerVisible ? IDLE_TIMER_EXTRA : 0),
+    width: IDLE_BASE_WIDTH + (media ? IDLE_MEDIA_EXTRA : 0) + (timerVisible ? IDLE_TIMER_EXTRA : 0) + (agentsVisible ? IDLE_AGENTS_EXTRA : 0) + (lyrics ? IDLE_LYRICS_EXTRA : 0),
     height: IDLE_HEIGHT,
   };
-  const size = !visible ? HIDDEN : expanded ? EXPANDED : aiQuestion ? QUESTION : toast ? BANNER : idleSize;
+  const size = gone ? GONE : !visible ? HIDDEN : expanded ? EXPANDED : aiQuestion ? QUESTION : guardStop ? GUARD : toast ? BANNER : idleSize;
 
   return (
     <div className="flex h-full w-full justify-center">
       <motion.div
         ref={pillRef}
+        data-drop={tab === "phone" && settings.phone.enabled ? "phone" : "tray"}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
         onClick={() => {
           // Un clic est une intention explicite : on ouvre sans attendre le délai de survol.
-          if (visible && !expanded && !toast && !aiQuestion) {
+          if (visible && !expanded && !toast && !aiQuestion && !guardStop) {
             clearHoverTimer();
             setExpanded(true);
           }
         }}
         animate={{ width: size.width, height: size.height }}
         transition={spring}
-        className={`relative flex flex-col overflow-hidden border border-white/10 shadow-2xl ${
+        className={`relative flex flex-col overflow-hidden shadow-2xl ${gone ? "invisible" : "border border-white/10"} ${
           visible ? "bg-[color:var(--color-island)]" : "bg-[color:var(--accent-color)]/50"
         } ${expanded ? "rounded-[28px]" : "rounded-full"}`}
       >
@@ -272,15 +357,19 @@ export function IslandApp() {
                 <div className="flex items-center gap-2">
                   <Soul size={42} mood={mood} />
                   <nav className="ml-1 flex items-center gap-0.5" aria-label="Sections">
-                    {TABS.map((item) => {
+                    {/* No T3 Code on this PC: no tab for it. */}
+                    {TABS.filter((item) => item.id !== "t3code" || (t3code.state && t3code.state.state !== "absent")).map((item) => {
                       const Icon = item.icon;
                       const active = tab === item.id;
                       return (
                         <button
                           key={item.id}
                           type="button"
+                          aria-label={item.label}
+                          aria-current={active ? "page" : undefined}
+                          title={item.label}
                           onClick={() => setTab(item.id)}
-                          className={`relative rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                          className={`relative rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
                             active ? "text-white" : "text-white/50 hover:text-white"
                           }`}
                         >
@@ -292,8 +381,8 @@ export function IslandApp() {
                             />
                           )}
                           <span className="relative flex items-center gap-1.5">
-                            <Icon size={13} />
-                            {item.label}
+                            <Icon size={15} />
+                            {active && item.label}
                           </span>
                         </button>
                       );
@@ -321,8 +410,19 @@ export function IslandApp() {
                   >
                     {tab === "controls" && <ControlsTab mood={mood} />}
                     {tab === "dashboard" && <DashboardTab />}
+                    {tab === "day" && <DayTab calendar={calendar} />}
+                    {tab === "chat" && <ChatTab chat={chat} />}
+                    {tab === "t3code" && <T3CodeTab t3code={t3code} />}
+                    {tab === "phone" && <PhoneTab dragging={dragging} />}
+                    {tab === "files" && <FilesTab tray={tray} dragging={dragging} />}
                     {tab === "clipboard" && <ClipboardTab />}
-                    {tab === "timer" && <TimerTab snapshot={timer} finished={finished} />}
+                    {tab === "timer" && (
+                      <div className="flex flex-col gap-3">
+                        <TimerTab snapshot={timer} finished={finished} />
+                        <FocusModesCard focus={focus} />
+                      </div>
+                    )}
+                    {tab === "note" && <NoteTab />}
                     {tab === "settings" && <SettingsTab />}
                     {tab === "launcher" && (
                       <LauncherTab focusToken={launcherFocus} onDone={() => setExpanded(false)} />
@@ -341,10 +441,35 @@ export function IslandApp() {
               transition={fade}
               className="h-full w-full"
             >
-              <AiQuestionCard question={aiQuestion} error={aiQuestionError} onAnswer={(option) => void answerAiQuestion(option)} />
+              <AiQuestionCard
+                question={aiQuestion}
+                error={aiQuestionError}
+                heading={pairRequest ? "Phone" : undefined}
+                onAnswer={(option) => void (pairRequest ? answerPairRequest(option === "Allow") : answerAiQuestion(option))}
+              />
             </motion.div>
           )}
-          {visible && !expanded && !aiQuestion && toast && (
+          {visible && !expanded && !aiQuestion && guardStop && (
+            <motion.div
+              key="guard"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={fade}
+              className="h-full w-full"
+            >
+              <GuardCard
+                stop={guardStop}
+                guard={guard}
+                mode={focus.active}
+                onEndMode={() => {
+                  focus.end().catch((reason: unknown) => console.error("ending the focus mode failed", reason));
+                  guard.allow(0);
+                }}
+              />
+            </motion.div>
+          )}
+          {visible && !expanded && !aiQuestion && !guardStop && toast && (
             <motion.div
               key="toast"
               initial={{ opacity: 0 }}
@@ -361,7 +486,7 @@ export function IslandApp() {
               />
             </motion.div>
           )}
-          {visible && !expanded && !aiQuestion && !toast && (
+          {visible && !expanded && !aiQuestion && !guardStop && !toast && (
             <motion.div
               key="idle"
               initial={{ opacity: 0 }}
@@ -374,7 +499,13 @@ export function IslandApp() {
                 media={media}
                 time={time}
                 mood={mood}
-                timerChip={timerVisible ? <TimerChip snapshot={timer} flashing={finished !== null} /> : null}
+                lyrics={lyrics}
+                timerChip={
+                  <>
+                    {agentsVisible && <T3CodeChip threads={agents} />}
+                    {timerVisible && <TimerChip snapshot={timer} flashing={finished !== null} />}
+                  </>
+                }
               />
             </motion.div>
           )}
