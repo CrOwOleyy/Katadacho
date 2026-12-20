@@ -4,8 +4,6 @@ mod linux;
 pub mod listener;
 mod types;
 
-use std::sync::atomic::{AtomicBool, Ordering};
-
 use tauri::AppHandle;
 
 use crate::settings::NotificationSettings;
@@ -13,18 +11,13 @@ pub use types::{Access, Toast};
 
 pub const EVENT_NOTIFICATION: &str = "notification-arrived";
 
-/// Set during a focus mode: system notifications stay in the notification centre.
-static QUIET: AtomicBool = AtomicBool::new(false);
-
+/// The interface knows whether a notification is shown, so it asks for the sound.
 #[tauri::command]
-pub fn set_notifications_quiet(quiet: bool) {
-    QUIET.store(quiet, Ordering::Relaxed);
+pub fn play_notification_sound() {
+    crate::sound::play_notification();
 }
 
 fn is_blocked(settings: &NotificationSettings, toast: &Toast) -> bool {
-    if QUIET.load(Ordering::Relaxed) {
-        return true;
-    }
     let app = toast.app_name.to_lowercase();
     settings.blocked_apps.iter().any(|blocked| blocked.trim().to_lowercase() == app)
 }
@@ -129,9 +122,6 @@ mod windows_watch {
                             for toast in take_new(&mut seen, current) {
                                 if is_blocked(&settings, &toast) {
                                     continue;
-                                }
-                                if settings.sound_enabled {
-                                    crate::sound::play_notification();
                                 }
                                 let _ = app.emit(EVENT_NOTIFICATION, toast);
                             }

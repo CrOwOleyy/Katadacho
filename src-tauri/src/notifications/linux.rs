@@ -94,9 +94,6 @@ fn monitor(app: &AppHandle, next_id: &mut u32) -> Result<(), String> {
         if is_blocked(&settings, &toast) {
             continue;
         }
-        if settings.sound_enabled {
-            crate::sound::play_notification();
-        }
         let _ = app.emit(EVENT_NOTIFICATION, toast);
     }
     Err("Le bus de session s'est fermé".to_string())

@@ -15,11 +15,6 @@ export function useFocusMode(timerStatus: TimerStatus, musicPlaying: boolean): F
   const { settings } = useSettings();
   const [current, setCurrent] = useState<{ id: FocusModeId; timed: boolean } | null>(null);
   const active = current?.id ?? null;
-  const quiet = active !== null && settings.focus[active].onlyClaude;
-
-  useEffect(() => {
-    ipc.setNotificationsQuiet(quiet).catch((reason: unknown) => console.error("quiet mode failed", reason));
-  }, [quiet]);
 
   // The timer finished or was reset.
   const previousStatus = useRef(timerStatus);

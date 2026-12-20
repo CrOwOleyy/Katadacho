@@ -65,6 +65,7 @@ export function useCalendar(): Calendar {
         reminded.current.add(event.id);
         const time = event.start.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
         notifyIsland({
+          kind: "calendar",
           source: "Calendar",
           title: event.title,
           body: [`In ${Math.ceil(wait / 60_000)} min, at ${time}`, event.location].filter(Boolean).join(" · "),

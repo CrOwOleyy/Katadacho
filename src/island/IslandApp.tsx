@@ -118,7 +118,11 @@ export function IslandApp() {
   const focus = useFocusMode(timer.status, mediaInfo?.playing ?? false);
   const guard = useFocusGuard(focus.active !== null && settings.focus[focus.active].blockDistractions);
   const guardStop = guard.stop;
-  const { current: toast, pending, dismissCurrent } = useNotifications();
+  const gaming = useFullscreenApp(hideInFullscreen, true);
+  const { current: toast, pending, dismissCurrent } = useNotifications({
+    focus: focus.active !== null && settings.focus[focus.active].onlyClaude,
+    gaming,
+  });
   const { question: claudeQuestion, answer: answerAiQuestion, error: claudeQuestionError } = useAiQuestion();
   const { request: pairRequest, answer: answerPairRequest, error: pairRequestError } = usePairRequest();
   const calendar = useCalendar();
@@ -172,8 +176,9 @@ export function IslandApp() {
     night: night || focus.active === "sleep",
   });
   const timerVisible = timer.status !== "idle";
-  // Game mode: gone while an app fills the island's screen, unless a shortcut opened the menu.
-  const gone = useFullscreenApp(hideInFullscreen, true) && !expanded && !guardStop;
+  // Game mode: gone while an app fills the island's screen, unless a shortcut opened the menu or a rule lets a
+  // notification through.
+  const gone = gaming && !expanded && !guardStop && !toast;
 
   useClickThroughBounds(pillRef);
 

@@ -1,4 +1,7 @@
+import type { NotificationKind } from "./settings";
+
 export interface NotificationToast {
+  kind: NotificationKind;
   id: number;
   appName: string;
   title: string;

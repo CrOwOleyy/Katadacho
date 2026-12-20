@@ -1,6 +1,9 @@
+import type { NotificationKind } from "./types/settings";
+
 const EVENT = "katadacho-notify";
 
 export interface IslandNotice {
+  kind: NotificationKind;
   /** Shown above the title, like the name of an app. */
   source: string;
   title: string;
