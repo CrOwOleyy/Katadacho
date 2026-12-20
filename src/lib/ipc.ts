@@ -89,6 +89,8 @@ export const ipc = {
   getNotificationAccess: () => invoke<NotificationAccess>("get_notification_access"),
   requestNotificationAccess: () => invoke<NotificationAccess>("request_notification_access"),
 
+  fetchCalendar: (url: string) => invoke<string>("fetch_calendar", { url }),
+
   getDocument: (name: string) => invoke<string | null>("get_document", { name }),
   saveDocument: (name: string, value: string) => invoke<void>("save_document", { name, value }),
 

@@ -1,3 +1,4 @@
+mod calendar;
 mod clipboard;
 #[cfg(windows)]
 mod com;
@@ -118,6 +119,7 @@ pub fn run() {
             media::controls::media_seek,
             media::controls::media_position,
             file_tray::get_file_infos,
+            calendar::fetch_calendar,
             documents::get_document,
             documents::save_document,
             settings::get_settings,
