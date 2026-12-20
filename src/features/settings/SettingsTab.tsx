@@ -8,6 +8,7 @@ import { ClaudeBridgeSetting } from "./ClaudeBridgeSetting";
 import { FocusGuardSetting } from "./FocusGuardSetting";
 import { HotkeySetting } from "./HotkeySetting";
 import { NotificationAccess } from "./NotificationAccess";
+import { NotificationRules } from "./NotificationRules";
 import { PhoneSetting } from "./PhoneSetting";
 import { SettingRow } from "./SettingRow";
 import { SettingSlider } from "./SettingSlider";
@@ -238,8 +239,17 @@ export function SettingsTab() {
           <FocusGuardSetting />
 
           <BentoCard title="Notifications" icon={<Bell size={14} />}>
+            <SettingRow label="Do not disturb" description="Nothing is shown until you turn this off.">
+              <Toggle
+                label="Do not disturb"
+                checked={notifications.doNotDisturb}
+                onChange={(doNotDisturb) =>
+                  update((s) => ({ ...s, notifications: { ...s.notifications, doNotDisturb } }))
+                }
+              />
+            </SettingRow>
             <NotificationAccess />
-            <SettingRow label="Show in the island">
+            <SettingRow label="Show the notifications of this PC">
               <Toggle
                 label="Show notifications in the island"
                 checked={notifications.enabled}
@@ -272,6 +282,7 @@ export function SettingsTab() {
                 }
               />
             </SettingRow>
+            <NotificationRules />
             <BlockedApps
               apps={notifications.blockedApps}
               onChange={(blockedApps) =>
