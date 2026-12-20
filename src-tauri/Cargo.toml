@@ -42,6 +42,7 @@ rcgen = "0.14.10"
 mdns-sd = "0.22.1"
 qrcode = "0.15.0"
 tauri-plugin-dialog = "2"
+tauri-plugin-drag = "~2.1"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

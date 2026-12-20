@@ -50,6 +50,13 @@ export const ipc = {
   launchItem: (path: string, runAsAdmin: boolean) => invoke<void>("launch_item", { path, runAsAdmin }),
   openItemLocation: (path: string) => invoke<void>("open_item_location", { path }),
   reindexLauncher: () => invoke<void>("reindex_launcher"),
+  /** Starts a native drag of these files, as if they came from the file manager. `icon` is a PNG in base64. */
+  dragFiles: (paths: string[], icon: string) =>
+    invoke<void>("plugin:drag|start_drag", {
+      item: paths,
+      image: `data:image/png;base64,${icon}`,
+      onEvent: new Channel<unknown>(),
+    }),
   getLauncherIcon: (path: string) => invoke<string>("get_launcher_icon", { path }),
   getHotkeyStatus: () => invoke<HotkeyStatus>("get_hotkey_status"),
 
