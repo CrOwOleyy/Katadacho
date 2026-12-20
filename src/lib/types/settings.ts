@@ -10,6 +10,7 @@ export interface IslandSettings {
   autoHideSeconds: number;
   showMediaInPill: boolean;
   hideInFullscreen: boolean;
+  showLyrics: boolean;
 }
 
 export interface TimerSettings {

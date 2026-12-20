@@ -48,6 +48,8 @@ pub struct IslandSettings {
     pub show_media_in_pill: bool,
     /// Hides the island while a game or a video fills its screen.
     pub hide_in_fullscreen: bool,
+    /// Looks up the lyrics of the song on lrclib.net. Off by default: it sends the title and the artist.
+    pub show_lyrics: bool,
 }
 
 impl Default for IslandSettings {
@@ -56,6 +58,7 @@ impl Default for IslandSettings {
             auto_hide_seconds: 15,
             show_media_in_pill: true,
             hide_in_fullscreen: true,
+            show_lyrics: false,
         }
     }
 }

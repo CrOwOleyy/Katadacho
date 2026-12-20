@@ -95,6 +95,13 @@ export function SettingsTab() {
                 onChange={(showMediaInPill) => update((s) => ({ ...s, island: { ...s.island, showMediaInPill } }))}
               />
             </SettingRow>
+            <SettingRow label="Lyrics" description="Follows the song in the pill. Its title and artist are sent to lrclib.net.">
+              <Toggle
+                label="Show lyrics"
+                checked={island.showLyrics}
+                onChange={(showLyrics) => update((s) => ({ ...s, island: { ...s.island, showLyrics } }))}
+              />
+            </SettingRow>
             <SettingRow label="Game mode" description="The island disappears while a game or a video is full screen.">
               <Toggle
                 label="Game mode"
