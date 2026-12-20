@@ -1,18 +1,20 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useEffect, useRef, useState } from "react";
-import { ipc } from "../lib/ipc";
 
-/**
- * Files dropped on the island are shared with the paired phones, while the phone link is on. Returns true while
- * files are dragged over the island, and calls `onDragEnter` when they arrive, so the island can open.
- */
-export function usePhoneDrop(enabled: boolean, onDragEnter?: () => void) {
+interface FileDropHandlers {
+  /** Files arrive over the island. */
+  onEnter: () => void;
+  /** `target` is the `data-drop` of the closest element under the pointer, if any. */
+  onDrop: (paths: string[], target: string | undefined) => void;
+}
+
+/** Watches files dragged from the system onto the island. Returns true while they are over it. */
+export function useFileDrop(handlers: FileDropHandlers): boolean {
   const [dragging, setDragging] = useState(false);
-  const enter = useRef(onDragEnter);
-  enter.current = onDragEnter;
+  const latest = useRef(handlers);
+  latest.current = handlers;
 
   useEffect(() => {
-    if (!enabled) return;
     let unlisten: (() => void) | undefined;
     let active = true;
     try {
@@ -20,18 +22,23 @@ export function usePhoneDrop(enabled: boolean, onDragEnter?: () => void) {
         .onDragDropEvent((event) => {
           switch (event.payload.type) {
             case "enter":
+              // Dragged text or images have no path: there is nothing to keep.
+              if (event.payload.paths.length === 0) return;
               setDragging(true);
-              enter.current?.();
+              latest.current.onEnter();
               break;
             case "leave":
               setDragging(false);
               break;
-            case "drop":
+            case "drop": {
               setDragging(false);
               if (event.payload.paths.length === 0) return;
-              // The PC tells the user what happened, so there is nothing to show from here.
-              ipc.phoneShareFiles(event.payload.paths).catch((reason: unknown) => console.error("sharing failed", reason));
+              const { x, y } = event.payload.position;
+              const under = document.elementFromPoint(x / window.devicePixelRatio, y / window.devicePixelRatio);
+              const zone = under?.closest<HTMLElement>("[data-drop]");
+              latest.current.onDrop(event.payload.paths, zone?.dataset.drop);
               break;
+            }
           }
         })
         .then((fn) => {
@@ -44,10 +51,9 @@ export function usePhoneDrop(enabled: boolean, onDragEnter?: () => void) {
     }
     return () => {
       active = false;
-      setDragging(false);
       unlisten?.();
     };
-  }, [enabled]);
+  }, []);
 
   return dragging;
 }
