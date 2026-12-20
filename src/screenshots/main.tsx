@@ -15,13 +15,13 @@ import { FALLBACK, SettingsProvider } from "../store/SettingsContext";
 import * as fixtures from "./fixtures";
 
 /** Each scene opens the island on one tab; `pill` keeps it collapsed, `mixer` scrolls Controls down. */
-const SCENES = ["pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "settings"] as const;
+const SCENES = ["pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "guard", "settings"] as const;
 type Scene = (typeof SCENES)[number];
 
 const requested = new URLSearchParams(window.location.search).get("scene");
 const scene: Scene = SCENES.includes(requested as Scene) ? (requested as Scene) : "controls";
 
-const settings = { ...FALLBACK, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
+const settings = { ...FALLBACK, focus: { ...FALLBACK.focus, guard: scene === "guard" }, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
 const timer = scene === "timer" ? fixtures.focusTimer : fixtures.idleTimer;
 const timers: number[] = [];
 
@@ -99,6 +99,8 @@ mockIPC(
         return [{ path: "claude_desktop_config.json", exists: true, installed: true, upToDate: true }];
       case "get_notification_access":
         return "allowed";
+      case "get_foreground_app":
+        return scene === "guard" ? { process: "chrome.exe", title: "Cat video - YouTube - Google Chrome" } : null;
       case "get_idle_seconds":
         return 0;
       case "is_fullscreen_app_active":
@@ -138,7 +140,7 @@ const TAB_LABELS: Partial<Record<Scene, string>> = {
 
 async function play() {
   await wait(800);
-  if (scene !== "pill") {
+  if (scene !== "pill" && scene !== "guard") {
     // The pill is the first element inside the island root: a click opens the menu.
     (document.querySelector("#root > div > div") as HTMLElement | null)?.click();
     await wait(700);

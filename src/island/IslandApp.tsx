@@ -7,6 +7,8 @@ import { ControlsTab } from "../features/controls/ControlsTab";
 import { DashboardTab } from "../features/dashboard/DashboardTab";
 import { FilesTab } from "../features/files/FilesTab";
 import { LauncherTab } from "../features/launcher/LauncherTab";
+import { FocusModesCard } from "../features/focus/FocusModesCard";
+import { GuardCard } from "../features/focus/GuardCard";
 import { NoteTab } from "../features/note/NoteTab";
 import { PhoneTab } from "../features/phone/PhoneTab";
 import { SettingsTab } from "../features/settings/SettingsTab";
@@ -20,6 +22,8 @@ import { usePairRequest } from "../hooks/usePairRequest";
 import { useFileDrop } from "../hooks/useFileDrop";
 import { useFileTray } from "../hooks/useFileTray";
 import { ipc } from "../lib/ipc";
+import { useFocusGuard } from "../hooks/useFocusGuard";
+import { useFocusMode } from "../hooks/useFocusMode";
 import { useFullscreenApp } from "../hooks/useFullscreenApp";
 import { useVideoApp } from "../hooks/useVideoApp";
 import { useMoodPulse } from "../hooks/useMoodPulse";
@@ -43,6 +47,8 @@ const IDLE_HEIGHT = 36;
 const BANNER = { width: 460, height: 68 };
 /** Taille de la pilule quand Claude pose une question avec des boutons. */
 const QUESTION = { width: 520, height: 124 };
+/** Pill size during the breathing pause of the focus guard. */
+const GUARD = { width: 520, height: 132 };
 /** Largeur de la pilule repliée : base, plus la place du média et du minuteur quand ils sont affichés. */
 const IDLE_BASE_WIDTH = 180;
 const IDLE_MEDIA_EXTRA = 90;
@@ -102,6 +108,9 @@ export function IslandApp() {
   const { autoHideSeconds, showMediaInPill, hideInFullscreen } = settings.island;
   const media = showMediaInPill ? mediaInfo : null;
   const { snapshot: timer, finished } = useTimer();
+  const focus = useFocusMode(timer.status, mediaInfo?.playing ?? false);
+  const guard = useFocusGuard(focus.active !== null && settings.focus[focus.active].blockDistractions);
+  const guardStop = guard.stop;
   const { current: toast, pending, dismissCurrent } = useNotifications();
   const { question: claudeQuestion, answer: answerAiQuestion, error: claudeQuestionError } = useAiQuestion();
   const { request: pairRequest, answer: answerPairRequest, error: pairRequestError } = usePairRequest();
@@ -147,16 +156,16 @@ export function IslandApp() {
     pulse: mascotSettings.happyOnTasks || moodPulse === "sad" ? moodPulse : null,
     timerFinished: finished !== null,
     timerRunning: timer.status === "running",
-    timerPhase: timer.phase,
+    timerPhase: focus.active === "work" || focus.active === "study" ? "focus" : timer.phase,
     fullscreenApp,
     videoApp,
     mediaPlaying: media?.playing ?? false,
     userIdle,
-    night,
+    night: night || focus.active === "sleep",
   });
   const timerVisible = timer.status !== "idle";
   // Game mode: gone while an app fills the island's screen, unless a shortcut opened the menu.
-  const gone = useFullscreenApp(hideInFullscreen, true) && !expanded;
+  const gone = useFullscreenApp(hideInFullscreen, true) && !expanded && !guardStop;
 
   useClickThroughBounds(pillRef);
 
@@ -165,10 +174,10 @@ export function IslandApp() {
   // L'Island se cache après le délai réglé une fois repliée (0 = jamais). Tant que le menu est
   // déployé ou qu'un minuteur est actif, le compte à rebours est suspendu.
   useEffect(() => {
-    if (!visible || expanded || autoHideSeconds === 0 || timerVisible || toast !== null || aiQuestion !== null) return;
+    if (!visible || expanded || autoHideSeconds === 0 || timerVisible || toast !== null || aiQuestion !== null || guardStop) return;
     const timeout = window.setTimeout(() => setVisible(false), autoHideSeconds * 1000);
     return () => window.clearTimeout(timeout);
-  }, [visible, expanded, autoHideSeconds, timerVisible, toast, aiQuestion]);
+  }, [visible, expanded, autoHideSeconds, timerVisible, toast, aiQuestion, guardStop]);
 
   // Une phase du minuteur se termine : l'Island réapparaît, même si elle était cachée.
   useEffect(() => {
@@ -180,6 +189,13 @@ export function IslandApp() {
   useEffect(() => {
     if (aiQuestionId !== undefined) setVisible(true);
   }, [aiQuestionId]);
+
+  // The guard takes the place of the menu, if it was open.
+  useEffect(() => {
+    if (!guardStop) return;
+    setVisible(true);
+    setExpanded(false);
+  }, [guardStop]);
 
   // Une notification arrive : l'Island réapparaît, même si elle était cachée.
   const toastId = toast?.id;
@@ -261,7 +277,7 @@ export function IslandApp() {
     if (!visible) setVisible(true);
     if (!expanded) {
       // Pendant une notification, le survol sert à la lire : il n'ouvre pas le menu.
-      if (toast || aiQuestion) return;
+      if (toast || aiQuestion || guardStop) return;
       hoverTimer.current = window.setTimeout(() => setExpanded(true), openDelayMs);
     }
   };
@@ -279,7 +295,7 @@ export function IslandApp() {
     width: IDLE_BASE_WIDTH + (media ? IDLE_MEDIA_EXTRA : 0) + (timerVisible ? IDLE_TIMER_EXTRA : 0),
     height: IDLE_HEIGHT,
   };
-  const size = gone ? GONE : !visible ? HIDDEN : expanded ? EXPANDED : aiQuestion ? QUESTION : toast ? BANNER : idleSize;
+  const size = gone ? GONE : !visible ? HIDDEN : expanded ? EXPANDED : aiQuestion ? QUESTION : guardStop ? GUARD : toast ? BANNER : idleSize;
 
   return (
     <div className="flex h-full w-full justify-center">
@@ -290,7 +306,7 @@ export function IslandApp() {
         onMouseLeave={handleLeave}
         onClick={() => {
           // Un clic est une intention explicite : on ouvre sans attendre le délai de survol.
-          if (visible && !expanded && !toast && !aiQuestion) {
+          if (visible && !expanded && !toast && !aiQuestion && !guardStop) {
             clearHoverTimer();
             setExpanded(true);
           }
@@ -370,7 +386,12 @@ export function IslandApp() {
                     {tab === "phone" && <PhoneTab dragging={dragging} />}
                     {tab === "files" && <FilesTab tray={tray} dragging={dragging} />}
                     {tab === "clipboard" && <ClipboardTab />}
-                    {tab === "timer" && <TimerTab snapshot={timer} finished={finished} />}
+                    {tab === "timer" && (
+                      <div className="flex flex-col gap-3">
+                        <TimerTab snapshot={timer} finished={finished} />
+                        <FocusModesCard focus={focus} />
+                      </div>
+                    )}
                     {tab === "note" && <NoteTab />}
                     {tab === "settings" && <SettingsTab />}
                     {tab === "launcher" && (
@@ -398,7 +419,27 @@ export function IslandApp() {
               />
             </motion.div>
           )}
-          {visible && !expanded && !aiQuestion && toast && (
+          {visible && !expanded && !aiQuestion && guardStop && (
+            <motion.div
+              key="guard"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={fade}
+              className="h-full w-full"
+            >
+              <GuardCard
+                stop={guardStop}
+                guard={guard}
+                mode={focus.active}
+                onEndMode={() => {
+                  focus.end().catch((reason: unknown) => console.error("ending the focus mode failed", reason));
+                  guard.allow(0);
+                }}
+              />
+            </motion.div>
+          )}
+          {visible && !expanded && !aiQuestion && !guardStop && toast && (
             <motion.div
               key="toast"
               initial={{ opacity: 0 }}
@@ -415,7 +456,7 @@ export function IslandApp() {
               />
             </motion.div>
           )}
-          {visible && !expanded && !aiQuestion && !toast && (
+          {visible && !expanded && !aiQuestion && !guardStop && !toast && (
             <motion.div
               key="idle"
               initial={{ opacity: 0 }}
