@@ -22,12 +22,23 @@ export interface TimerSettings {
   soundEnabled: boolean;
 }
 
+export type NotificationKind = "system" | "claude" | "calendar" | "phone" | "updates";
+
+export interface NotificationRule {
+  show: boolean;
+  sound: boolean;
+  duringFocus: boolean;
+  duringGames: boolean;
+}
+
 export interface NotificationSettings {
   enabled: boolean;
   displaySeconds: number;
   showBody: boolean;
   soundEnabled: boolean;
   blockedApps: string[];
+  doNotDisturb: boolean;
+  rules: Record<NotificationKind, NotificationRule>;
 }
 
 export interface ClipboardSettings {

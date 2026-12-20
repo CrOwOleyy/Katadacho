@@ -88,6 +88,49 @@ impl Default for TimerSettings {
     }
 }
 
+/// What one kind of notification may do.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct NotificationRule {
+    pub show: bool,
+    /// Plays a sound, if sounds are on at all.
+    pub sound: bool,
+    /// Also during a focus mode where only Claude can reach the user.
+    pub during_focus: bool,
+    /// Also while game mode hides the island.
+    pub during_games: bool,
+}
+
+impl Default for NotificationRule {
+    fn default() -> Self {
+        Self { show: true, sound: true, during_focus: false, during_games: false }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct NotificationRules {
+    /// Apps of the PC.
+    pub system: NotificationRule,
+    pub claude: NotificationRule,
+    pub calendar: NotificationRule,
+    pub phone: NotificationRule,
+    pub updates: NotificationRule,
+}
+
+impl Default for NotificationRules {
+    fn default() -> Self {
+        let rule = NotificationRule::default();
+        Self {
+            system: rule,
+            claude: NotificationRule { during_focus: true, ..rule },
+            calendar: rule,
+            phone: rule,
+            updates: NotificationRule { sound: false, ..rule },
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase", default)]
 pub struct NotificationSettings {
@@ -99,6 +142,9 @@ pub struct NotificationSettings {
     pub sound_enabled: bool,
     /// Noms d'applications dont les notifications sont ignorées.
     pub blocked_apps: Vec<String>,
+    /// Nothing is shown at all while this is on.
+    pub do_not_disturb: bool,
+    pub rules: NotificationRules,
 }
 
 impl Default for NotificationSettings {
@@ -109,6 +155,8 @@ impl Default for NotificationSettings {
             show_body: true,
             sound_enabled: false,
             blocked_apps: Vec::new(),
+            do_not_disturb: false,
+            rules: NotificationRules::default(),
         }
     }
 }

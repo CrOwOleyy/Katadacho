@@ -33,7 +33,21 @@ export const FALLBACK: Settings = {
     autoStartNext: false,
     soundEnabled: true,
   },
-  notifications: { enabled: true, displaySeconds: 6, showBody: true, soundEnabled: false, blockedApps: [] },
+  notifications: {
+    enabled: true,
+    displaySeconds: 6,
+    showBody: true,
+    soundEnabled: false,
+    blockedApps: [],
+    doNotDisturb: false,
+    rules: {
+      system: { show: true, sound: true, duringFocus: false, duringGames: false },
+      claude: { show: true, sound: true, duringFocus: true, duringGames: false },
+      calendar: { show: true, sound: true, duringFocus: false, duringGames: false },
+      phone: { show: true, sound: true, duringFocus: false, duringGames: false },
+      updates: { show: true, sound: false, duringFocus: false, duringGames: false },
+    },
+  },
   clipboard: { detectSecrets: true, secretTtlMinutes: 2 },
 };
 
