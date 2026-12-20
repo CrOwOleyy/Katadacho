@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { motion, AnimatePresence } from "motion/react";
-import { Activity, CalendarDays, ClipboardList, Inbox, MessageCircle, NotebookPen, Search, Settings as SettingsIcon, SlidersHorizontal, Smartphone, Timer as TimerIcon, X } from "lucide-react";
+import { Activity, Bot, CalendarDays, ClipboardList, Inbox, MessageCircle, NotebookPen, Search, Settings as SettingsIcon, SlidersHorizontal, Smartphone, Timer as TimerIcon, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { ChatTab } from "../features/chat/ChatTab";
 import { ClipboardTab } from "../features/clipboard/ClipboardTab";
@@ -11,11 +11,14 @@ import { FilesTab } from "../features/files/FilesTab";
 import { LauncherTab } from "../features/launcher/LauncherTab";
 import { FocusModesCard } from "../features/focus/FocusModesCard";
 import { GuardCard } from "../features/focus/GuardCard";
+import { needsUser } from "../features/t3code/news";
 import { NoteTab } from "../features/note/NoteTab";
 import { PhoneTab } from "../features/phone/PhoneTab";
 import { SettingsTab } from "../features/settings/SettingsTab";
 import { AiQuestionCard } from "../features/ai/AiQuestionCard";
 import { NotificationBanner } from "../features/notifications/NotificationBanner";
+import { T3CodeChip } from "../features/t3code/T3CodeChip";
+import { T3CodeTab } from "../features/t3code/T3CodeTab";
 import { TimerChip } from "../features/timer/TimerChip";
 import { TimerTab } from "../features/timer/TimerTab";
 import { useNotifications } from "../hooks/useNotifications";
@@ -33,6 +36,7 @@ import { useVideoApp } from "../hooks/useVideoApp";
 import { useMoodPulse } from "../hooks/useMoodPulse";
 import { useSystemIdle } from "../hooks/useSystemIdle";
 import { isNight } from "../lib/night";
+import { useT3Code } from "../hooks/useT3Code";
 import { useTimer } from "../hooks/useTimer";
 import type { GhostMood } from "../components/mascot/mood";
 import { pickMood } from "../components/mascot/pickMood";
@@ -59,6 +63,7 @@ const IDLE_BASE_WIDTH = 180;
 const IDLE_MEDIA_EXTRA = 90;
 const IDLE_TIMER_EXTRA = 74;
 const IDLE_LYRICS_EXTRA = 230;
+const IDLE_AGENTS_EXTRA = 50;
 const EXPANDED = { width: 760, height: 480 };
 const CLOCK_TICK_MS = 30_000;
 /** Inactivité au bout de laquelle la mascotte s'endort. */
@@ -66,13 +71,14 @@ const SLEEP_AFTER_SECONDS = 60;
 /** Fermeture d'un menu ouvert au clavier si la souris n'est jamais venue dessus. */
 const ABANDONED_CLOSE_MS = 20_000;
 
-type Tab = "controls" | "dashboard" | "day" | "chat" | "phone" | "files" | "clipboard" | "launcher" | "timer" | "note" | "settings";
+type Tab = "controls" | "dashboard" | "day" | "chat" | "t3code" | "phone" | "files" | "clipboard" | "launcher" | "timer" | "note" | "settings";
 
 const TABS: { id: Tab; label: string; icon: ComponentType<{ size?: number }> }[] = [
   { id: "controls", label: "Controls", icon: SlidersHorizontal },
   { id: "dashboard", label: "Dashboard", icon: Activity },
   { id: "day", label: "Day", icon: CalendarDays },
   { id: "chat", label: "Claude", icon: MessageCircle },
+  { id: "t3code", label: "T3 Code", icon: Bot },
   { id: "phone", label: "Phone", icon: Smartphone },
   { id: "files", label: "Files", icon: Inbox },
   { id: "clipboard", label: "Clipboard", icon: ClipboardList },
@@ -130,6 +136,9 @@ export function IslandApp() {
   const { request: pairRequest, answer: answerPairRequest, error: pairRequestError } = usePairRequest();
   const calendar = useCalendar();
   const chat = useChat(expanded && tab === "chat");
+  const t3code = useT3Code();
+  const agents = t3code.state?.state === "connected" ? t3code.state.threads : [];
+  const agentsVisible = agents.some((thread) => thread.status === "working" || needsUser(thread));
   const tray = useFileTray();
   // Files dragged onto the island open it on the tray, or stay on the Phone tab when it is already open.
   const dragging = useFileDrop({
@@ -309,7 +318,7 @@ export function IslandApp() {
   };
 
   const idleSize = {
-    width: IDLE_BASE_WIDTH + (media ? IDLE_MEDIA_EXTRA : 0) + (timerVisible ? IDLE_TIMER_EXTRA : 0) + (lyrics ? IDLE_LYRICS_EXTRA : 0),
+    width: IDLE_BASE_WIDTH + (media ? IDLE_MEDIA_EXTRA : 0) + (timerVisible ? IDLE_TIMER_EXTRA : 0) + (agentsVisible ? IDLE_AGENTS_EXTRA : 0) + (lyrics ? IDLE_LYRICS_EXTRA : 0),
     height: IDLE_HEIGHT,
   };
   const size = gone ? GONE : !visible ? HIDDEN : expanded ? EXPANDED : aiQuestion ? QUESTION : guardStop ? GUARD : toast ? BANNER : idleSize;
@@ -348,7 +357,8 @@ export function IslandApp() {
                 <div className="flex items-center gap-2">
                   <Soul size={42} mood={mood} />
                   <nav className="ml-1 flex items-center gap-0.5" aria-label="Sections">
-                    {TABS.map((item) => {
+                    {/* No T3 Code on this PC: no tab for it. */}
+                    {TABS.filter((item) => item.id !== "t3code" || (t3code.state && t3code.state.state !== "absent")).map((item) => {
                       const Icon = item.icon;
                       const active = tab === item.id;
                       return (
@@ -402,6 +412,7 @@ export function IslandApp() {
                     {tab === "dashboard" && <DashboardTab />}
                     {tab === "day" && <DayTab calendar={calendar} />}
                     {tab === "chat" && <ChatTab chat={chat} />}
+                    {tab === "t3code" && <T3CodeTab t3code={t3code} />}
                     {tab === "phone" && <PhoneTab dragging={dragging} />}
                     {tab === "files" && <FilesTab tray={tray} dragging={dragging} />}
                     {tab === "clipboard" && <ClipboardTab />}
@@ -489,7 +500,12 @@ export function IslandApp() {
                 time={time}
                 mood={mood}
                 lyrics={lyrics}
-                timerChip={timerVisible ? <TimerChip snapshot={timer} flashing={finished !== null} /> : null}
+                timerChip={
+                  <>
+                    {agentsVisible && <T3CodeChip threads={agents} />}
+                    {timerVisible && <TimerChip snapshot={timer} flashing={finished !== null} />}
+                  </>
+                }
               />
             </motion.div>
           )}

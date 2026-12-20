@@ -182,3 +182,10 @@ export function calendar(): string {
     "END:VCALENDAR\r\n",
   ].join("");
 }
+
+export const t3Threads = [
+  { id: "1", title: "Add the booking form", project: "harbor-site", status: "approval", event: "r1", updatedAt: "" },
+  { id: "2", title: "Speed up the search page", project: "harbor-site", status: "working", event: "2", updatedAt: "" },
+  { id: "3", title: "Write the import script", project: "ledger", status: "working", event: "3", updatedAt: "" },
+  { id: "4", title: "Fix the date picker", project: "ledger", status: "done", event: "4", updatedAt: "" },
+];

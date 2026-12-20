@@ -15,7 +15,7 @@ import { FALLBACK, SettingsProvider } from "../store/SettingsContext";
 import * as fixtures from "./fixtures";
 
 /** Each scene opens the island on one tab; `pill` keeps it collapsed, `mixer` scrolls Controls down. */
-const SCENES = ["pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "guard", "day", "chat", "lyrics", "settings"] as const;
+const SCENES = ["pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "guard", "day", "chat", "t3code", "t3code-pair", "lyrics", "settings"] as const;
 type Scene = (typeof SCENES)[number];
 
 const requested = new URLSearchParams(window.location.search).get("scene");
@@ -96,6 +96,9 @@ mockIPC(
         channel.onmessage("Here is a short plan:\n\n1. Write the **outline**\n2. Draft one part a day\n3. Keep `Friday` to review");
         return { sessionId: "demo" };
       }
+      case "t3code_state":
+        if (scene === "t3code-pair") return { state: "unpaired" };
+        return scene === "t3code" ? { state: "connected", threads: fixtures.t3Threads } : { state: "absent" };
       case "count_unread_mail":
         return 4;
       case "fetch_calendar":
@@ -151,6 +154,8 @@ const TAB_LABELS: Partial<Record<Scene, string>> = {
   files: "Files",
   day: "Day",
   chat: "Claude",
+  t3code: "T3 Code",
+  "t3code-pair": "T3 Code",
   note: "Note",
   settings: "Settings",
 };
