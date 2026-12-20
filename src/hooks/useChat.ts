@@ -57,7 +57,7 @@ export function useChat(watched: boolean): Chat {
       .finally(() => {
         if (!current()) return;
         setAnswering(false);
-        setMessages((previous) => (previous.at(-1)?.text === "" ? previous.slice(0, -1) : previous));
+        setMessages((previous) => (previous[previous.length - 1]?.text === "" ? previous.slice(0, -1) : previous));
       });
   };
 
