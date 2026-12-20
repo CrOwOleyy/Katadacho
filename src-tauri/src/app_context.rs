@@ -1,6 +1,8 @@
 //! Application au premier plan : nom de son exécutable et titre de sa fenêtre. Le frontend s'en
 //! sert pour reconnaître une vidéo en cours (lecteur, site de streaming).
 
+use std::sync::Mutex;
+
 use serde::Serialize;
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -59,6 +61,47 @@ fn foreground_app() -> Option<ForegroundApp> {
 #[tauri::command]
 pub fn get_foreground_app() -> Option<ForegroundApp> {
     foreground_app()
+}
+
+/// The window set aside by the focus guard, to bring back the same one.
+static SET_ASIDE: Mutex<Option<isize>> = Mutex::new(None);
+
+/// Minimizes the window in front, only if it is still the one that was seen as distracting.
+/// Returns false when nothing was minimized.
+#[tauri::command]
+pub fn set_aside_window(title: String) -> bool {
+    if foreground_app().is_none_or(|app| app.title != title) {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, ShowWindow, SW_MINIMIZE};
+
+        let window = unsafe { GetForegroundWindow() };
+        let _ = unsafe { ShowWindow(window, SW_MINIMIZE) };
+        *SET_ASIDE.lock().unwrap_or_else(|e| e.into_inner()) = Some(window.0 as isize);
+    }
+    cfg!(windows)
+}
+
+/// Brings back the window minimized by `set_aside_window`, if it still exists.
+#[tauri::command]
+pub fn bring_back_window() {
+    let window = SET_ASIDE.lock().unwrap_or_else(|e| e.into_inner()).take();
+    #[cfg(windows)]
+    if let Some(window) = window {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE};
+
+        let window = HWND(window as *mut _);
+        // A window that was closed meanwhile is not iconic, so nothing happens.
+        if unsafe { IsIconic(window) }.as_bool() {
+            let _ = unsafe { ShowWindow(window, SW_RESTORE) };
+            let _ = unsafe { SetForegroundWindow(window) };
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = window;
 }
 
 #[cfg(test)]

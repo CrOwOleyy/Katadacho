@@ -106,6 +106,8 @@ pub fn run() {
             mcp::uninstall_claude_mcp_bridge,
             mcp::answer_ai_question,
             app_context::get_foreground_app,
+            app_context::set_aside_window,
+            app_context::bring_back_window,
             fullscreen::is_fullscreen_app_active,
             media::get_media_state,
             media::levels::start_audio_levels,

@@ -12,6 +12,7 @@ import type { NotificationAccess } from "./types/notifications";
 import type { HotkeyStatus } from "./types/hotkeys";
 import type { ClaudeConfigStatus } from "./types/ai";
 import type { UpdateInfo } from "./types/updates";
+import type { ForegroundApp } from "./videoApps";
 import type { PairingCode, PhoneStatus } from "./types/phone";
 
 export const ipc = {
@@ -90,6 +91,10 @@ export const ipc = {
 
   getDocument: (name: string) => invoke<string | null>("get_document", { name }),
   saveDocument: (name: string, value: string) => invoke<void>("save_document", { name, value }),
+
+  getForegroundApp: () => invoke<ForegroundApp | null>("get_foreground_app"),
+  setAsideWindow: (title: string) => invoke<boolean>("set_aside_window", { title }),
+  bringBackWindow: () => invoke<void>("bring_back_window"),
 
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
