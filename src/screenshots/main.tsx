@@ -21,7 +21,7 @@ type Scene = (typeof SCENES)[number];
 const requested = new URLSearchParams(window.location.search).get("scene");
 const scene: Scene = SCENES.includes(requested as Scene) ? (requested as Scene) : "controls";
 
-const settings = { ...FALLBACK, weather: fixtures.city, calendar: { url: scene === "day" ? "https://example.com/demo.ics" : "", remind: true }, focus: { ...FALLBACK.focus, guard: scene === "guard" }, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
+const settings = { ...FALLBACK, mail: { address: "sam@example.com", server: "imap.example.com" }, weather: fixtures.city, calendar: { url: scene === "day" ? "https://example.com/demo.ics" : "", remind: true }, focus: { ...FALLBACK.focus, guard: scene === "guard" }, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
 // Made-up lines, so that no real song is shown nor looked up.
 if (scene === "lyrics") {
   settings.island.showLyrics = true;
@@ -96,6 +96,8 @@ mockIPC(
         channel.onmessage("Here is a short plan:\n\n1. Write the **outline**\n2. Draft one part a day\n3. Keep `Friday` to review");
         return { sessionId: "demo" };
       }
+      case "count_unread_mail":
+        return 4;
       case "fetch_calendar":
         return fixtures.calendar();
       case "get_document":
