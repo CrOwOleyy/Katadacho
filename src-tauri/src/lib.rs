@@ -131,6 +131,7 @@ pub fn run() {
             timer::timer_reset,
             timer::timer_skip,
             notifications::get_notification_access,
+            notifications::set_notifications_quiet,
             notifications::request_notification_access,
             updater::check_for_update,
             updater::install_update,

@@ -84,6 +84,7 @@ export const ipc = {
   timerReset: () => invoke<TimerSnapshot>("timer_reset"),
   timerSkip: () => invoke<TimerSnapshot>("timer_skip"),
 
+  setNotificationsQuiet: (quiet: boolean) => invoke<void>("set_notifications_quiet", { quiet }),
   getNotificationAccess: () => invoke<NotificationAccess>("get_notification_access"),
   requestNotificationAccess: () => invoke<NotificationAccess>("request_notification_access"),
 
