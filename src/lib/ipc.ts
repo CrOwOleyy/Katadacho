@@ -89,6 +89,14 @@ export const ipc = {
   getNotificationAccess: () => invoke<NotificationAccess>("get_notification_access"),
   requestNotificationAccess: () => invoke<NotificationAccess>("request_notification_access"),
 
+  /** Sends a message to Claude. `sessionId` continues a conversation; the answer has the one to use next. */
+  askClaude: (message: string, sessionId: string | null, onText: (text: string) => void) => {
+    const channel = new Channel<string>();
+    channel.onmessage = onText;
+    return invoke<{ sessionId: string | null }>("ask_claude", { message, sessionId, onText: channel });
+  },
+  stopClaude: () => invoke<void>("stop_claude"),
+
   fetchCalendar: (url: string) => invoke<string>("fetch_calendar", { url }),
 
   getDocument: (name: string) => invoke<string | null>("get_document", { name }),

@@ -1,4 +1,5 @@
 mod calendar;
+mod chat;
 mod clipboard;
 #[cfg(windows)]
 mod com;
@@ -53,6 +54,7 @@ pub fn run() {
         .manage(launcher::hotkey::HotkeyState::default())
         .manage(updater::PendingUpdate::default())
         .manage(phone::PhoneLink::default())
+        .manage(chat::Chat::default())
         .setup(|app| {
             let data_dir = app.path().local_data_dir()?.join("Katadacho");
             let database = db::Database::open(&data_dir)?;
@@ -120,6 +122,8 @@ pub fn run() {
             media::controls::media_position,
             file_tray::get_file_infos,
             calendar::fetch_calendar,
+            chat::ask_claude,
+            chat::stop_claude,
             documents::get_document,
             documents::save_document,
             settings::get_settings,
