@@ -1,6 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pulseMood } from "../lib/moodPulse";
+import { onIslandNotice } from "../lib/notifyIsland";
 import type { AiNotification } from "../lib/types/ai";
 import type { NotificationToast } from "../lib/types/notifications";
 import { useSettings } from "../store/SettingsContext";
@@ -30,7 +31,8 @@ export function useNotifications() {
   useEffect(() => {
     const unlisteners: Array<() => void> = [];
     let active = true;
-    let aiCounter = 0;
+    // Negative ids, shared by the messages that do not come from the system.
+    let ownCounter = 0;
 
     const push = (toast: NotificationToast) => {
       const arrival = Date.now();
@@ -54,11 +56,18 @@ export function useNotifications() {
     // Messages envoyés par Claude Desktop via le pont MCP : demandés explicitement, donc affichés
     // même si les notifications Windows sont coupées. Les identifiants négatifs évitent tout conflit.
     subscribe<AiNotification>("ai-notify", (message) => {
-      aiCounter += 1;
-      push({ id: -aiCounter, appName: "Claude", title: message.title, body: message.summary, createdMs: Date.now() });
+      ownCounter += 1;
+      push({ id: -ownCounter, appName: "Claude", title: message.title, body: message.summary, createdMs: Date.now() });
       if (message.status === "done") pulseMood("happy");
       if (message.status === "error") pulseMood("sad");
     });
+
+    unlisteners.push(
+      onIslandNotice(({ source, title, body }) => {
+        ownCounter += 1;
+        push({ id: -ownCounter, appName: source, title, body, createdMs: Date.now() });
+      }),
+    );
 
     return () => {
       active = false;
