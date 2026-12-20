@@ -12,6 +12,7 @@ export const FALLBACK: Settings = {
   updates: { channel: "stable", autoCheck: true },
   phone: { enabled: false, maxFileMb: 2048 },
   weather: { city: "", latitude: 0, longitude: 0 },
+  calendar: { url: "", remind: true },
   focus: {
     guard: false,
     breathSeconds: 5,

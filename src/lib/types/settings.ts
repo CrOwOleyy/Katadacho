@@ -85,6 +85,12 @@ export interface WeatherSettings {
   longitude: number;
 }
 
+export interface CalendarSettings {
+  /** Secret iCal link. Empty = no calendar. */
+  url: string;
+  remind: boolean;
+}
+
 export interface Settings {
   mascot: MascotSettings;
   hotkeys: HotkeySettings;
@@ -97,4 +103,5 @@ export interface Settings {
   phone: PhoneSettings;
   focus: FocusSettings;
   weather: WeatherSettings;
+  calendar: CalendarSettings;
 }

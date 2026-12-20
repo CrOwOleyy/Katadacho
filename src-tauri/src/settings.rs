@@ -222,6 +222,21 @@ pub struct WeatherSettings {
     pub longitude: f64,
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CalendarSettings {
+    /// Secret iCal link of the user's calendar. Empty = no calendar.
+    pub url: String,
+    /// Announces events ten minutes before they start.
+    pub remind: bool,
+}
+
+impl Default for CalendarSettings {
+    fn default() -> Self {
+        Self { url: String::new(), remind: true }
+    }
+}
+
 /// What happens while one of the focus modes is on.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase", default)]
@@ -288,6 +303,7 @@ pub struct Settings {
     pub phone: PhoneSettings,
     pub focus: FocusSettings,
     pub weather: WeatherSettings,
+    pub calendar: CalendarSettings,
 }
 
 impl Settings {
