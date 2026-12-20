@@ -161,3 +161,5 @@ export const documents: Record<string, string> = {
   tray: JSON.stringify([...Object.keys(fileInfos), "C:\\old.txt"]),
   note: "Weekend\n[x] Book the train\n[ ] Buy a birthday card\n[ ] Water the plants\n\nDoor code: ask Sam",
 };
+
+export const city = { city: "Paris", latitude: 48.85, longitude: 2.35 };

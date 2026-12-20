@@ -15,13 +15,13 @@ import { FALLBACK, SettingsProvider } from "../store/SettingsContext";
 import * as fixtures from "./fixtures";
 
 /** Each scene opens the island on one tab; `pill` keeps it collapsed, `mixer` scrolls Controls down. */
-const SCENES = ["pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "guard", "settings"] as const;
+const SCENES = ["pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "guard", "day", "settings"] as const;
 type Scene = (typeof SCENES)[number];
 
 const requested = new URLSearchParams(window.location.search).get("scene");
 const scene: Scene = SCENES.includes(requested as Scene) ? (requested as Scene) : "controls";
 
-const settings = { ...FALLBACK, focus: { ...FALLBACK.focus, guard: scene === "guard" }, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
+const settings = { ...FALLBACK, weather: fixtures.city, focus: { ...FALLBACK.focus, guard: scene === "guard" }, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
 const timer = scene === "timer" ? fixtures.focusTimer : fixtures.idleTimer;
 const timers: number[] = [];
 
@@ -134,6 +134,7 @@ const TAB_LABELS: Partial<Record<Scene, string>> = {
   launcher: "Launcher",
   timer: "Timer",
   files: "Files",
+  day: "Day",
   note: "Note",
   settings: "Settings",
 };

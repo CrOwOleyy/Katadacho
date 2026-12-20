@@ -1,10 +1,11 @@
 import { listen } from "@tauri-apps/api/event";
 import { motion, AnimatePresence } from "motion/react";
-import { Activity, ClipboardList, Inbox, NotebookPen, Search, Settings as SettingsIcon, SlidersHorizontal, Smartphone, Timer as TimerIcon, X } from "lucide-react";
+import { Activity, CalendarDays, ClipboardList, Inbox, NotebookPen, Search, Settings as SettingsIcon, SlidersHorizontal, Smartphone, Timer as TimerIcon, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { ClipboardTab } from "../features/clipboard/ClipboardTab";
 import { ControlsTab } from "../features/controls/ControlsTab";
 import { DashboardTab } from "../features/dashboard/DashboardTab";
+import { DayTab } from "../features/day/DayTab";
 import { FilesTab } from "../features/files/FilesTab";
 import { LauncherTab } from "../features/launcher/LauncherTab";
 import { FocusModesCard } from "../features/focus/FocusModesCard";
@@ -60,11 +61,12 @@ const SLEEP_AFTER_SECONDS = 60;
 /** Fermeture d'un menu ouvert au clavier si la souris n'est jamais venue dessus. */
 const ABANDONED_CLOSE_MS = 20_000;
 
-type Tab = "controls" | "dashboard" | "phone" | "files" | "clipboard" | "launcher" | "timer" | "note" | "settings";
+type Tab = "controls" | "dashboard" | "day" | "phone" | "files" | "clipboard" | "launcher" | "timer" | "note" | "settings";
 
 const TABS: { id: Tab; label: string; icon: ComponentType<{ size?: number }> }[] = [
   { id: "controls", label: "Controls", icon: SlidersHorizontal },
   { id: "dashboard", label: "Dashboard", icon: Activity },
+  { id: "day", label: "Day", icon: CalendarDays },
   { id: "phone", label: "Phone", icon: Smartphone },
   { id: "files", label: "Files", icon: Inbox },
   { id: "clipboard", label: "Clipboard", icon: ClipboardList },
@@ -383,6 +385,7 @@ export function IslandApp() {
                   >
                     {tab === "controls" && <ControlsTab mood={mood} />}
                     {tab === "dashboard" && <DashboardTab />}
+                    {tab === "day" && <DayTab />}
                     {tab === "phone" && <PhoneTab dragging={dragging} />}
                     {tab === "files" && <FilesTab tray={tray} dragging={dragging} />}
                     {tab === "clipboard" && <ClipboardTab />}
