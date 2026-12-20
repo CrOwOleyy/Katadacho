@@ -23,6 +23,7 @@ import { usePairRequest } from "../hooks/usePairRequest";
 import { useFileDrop } from "../hooks/useFileDrop";
 import { useFileTray } from "../hooks/useFileTray";
 import { ipc } from "../lib/ipc";
+import { useCalendar } from "../hooks/useCalendar";
 import { useFocusGuard } from "../hooks/useFocusGuard";
 import { useFocusMode } from "../hooks/useFocusMode";
 import { useFullscreenApp } from "../hooks/useFullscreenApp";
@@ -116,6 +117,7 @@ export function IslandApp() {
   const { current: toast, pending, dismissCurrent } = useNotifications();
   const { question: claudeQuestion, answer: answerAiQuestion, error: claudeQuestionError } = useAiQuestion();
   const { request: pairRequest, answer: answerPairRequest, error: pairRequestError } = usePairRequest();
+  const calendar = useCalendar();
   const tray = useFileTray();
   // Files dragged onto the island open it on the tray, or stay on the Phone tab when it is already open.
   const dragging = useFileDrop({
@@ -385,7 +387,7 @@ export function IslandApp() {
                   >
                     {tab === "controls" && <ControlsTab mood={mood} />}
                     {tab === "dashboard" && <DashboardTab />}
-                    {tab === "day" && <DayTab />}
+                    {tab === "day" && <DayTab calendar={calendar} />}
                     {tab === "phone" && <PhoneTab dragging={dragging} />}
                     {tab === "files" && <FilesTab tray={tray} dragging={dragging} />}
                     {tab === "clipboard" && <ClipboardTab />}

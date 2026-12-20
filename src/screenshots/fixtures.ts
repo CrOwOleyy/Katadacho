@@ -163,3 +163,22 @@ export const documents: Record<string, string> = {
 };
 
 export const city = { city: "Paris", latitude: 48.85, longitude: 2.35 };
+
+/** A few events around today, as an iCal file. The second one starts soon, to show a reminder. */
+export function calendar(): string {
+  const at = (days: number, hours: number, minutes = 0) => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    date.setHours(hours, minutes, 0, 0);
+    return date.toISOString().replace(/[-:]|\.\d+/g, "");
+  };
+  const event = (id: string, title: string, start: string, end: string, extra = "") =>
+    `BEGIN:VEVENT\r\nUID:${id}\r\nSUMMARY:${title}\r\nDTSTART:${start}\r\nDTEND:${end}\r\n${extra}END:VEVENT\r\n`;
+  return [
+    "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:demo\r\n",
+    event("1", "Team meeting", at(-14, 10), at(-14, 10, 30), "RRULE:FREQ=WEEKLY\r\n"),
+    event("2", "Lunch with Sam", at(0, 12, 30), at(0, 13, 30)),
+    event("3", "Dentist", at(3, 16), at(3, 16, 45)),
+    "END:VCALENDAR\r\n",
+  ].join("");
+}

@@ -21,7 +21,7 @@ type Scene = (typeof SCENES)[number];
 const requested = new URLSearchParams(window.location.search).get("scene");
 const scene: Scene = SCENES.includes(requested as Scene) ? (requested as Scene) : "controls";
 
-const settings = { ...FALLBACK, weather: fixtures.city, focus: { ...FALLBACK.focus, guard: scene === "guard" }, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
+const settings = { ...FALLBACK, weather: fixtures.city, calendar: { url: scene === "day" ? "https://example.com/demo.ics" : "", remind: true }, focus: { ...FALLBACK.focus, guard: scene === "guard" }, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
 const timer = scene === "timer" ? fixtures.focusTimer : fixtures.idleTimer;
 const timers: number[] = [];
 
@@ -85,6 +85,8 @@ mockIPC(
         return null;
       case "get_clipboard_history":
         return fixtures.clipboard();
+      case "fetch_calendar":
+        return fixtures.calendar();
       case "get_document":
         return fixtures.documents[String(payload.name)] ?? null;
       case "get_file_infos":
