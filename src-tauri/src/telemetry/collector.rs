@@ -71,10 +71,19 @@ pub fn start(app: AppHandle) {
     }
 
     thread::spawn(move || {
-        let mut system = System::new_all();
-        let mut disks = Disks::new_with_refreshed_list();
-        let mut networks = Networks::new_with_refreshed_list();
-        let mut components = Components::new_with_refreshed_list();
+        let opened = System::new_all().and_then(|system| {
+            Ok((system, Disks::new_with_refreshed_list()?, Networks::new_with_refreshed_list()?))
+        });
+        let (mut system, mut disks, mut networks) = match opened {
+            Ok(sources) => sources,
+            Err(error) => {
+                eprintln!("system stats unavailable: {error}");
+                RUNNING.store(false, Ordering::SeqCst);
+                return;
+            }
+        };
+        // Sensors are optional: without them the dashboard only lacks the temperature.
+        let mut components = Components::new_with_refreshed_list().ok();
         let cpu_count = system.cpus().len();
         let mut last_tick = Instant::now();
 
@@ -88,9 +97,11 @@ pub fn start(app: AppHandle) {
             system.refresh_processes(ProcessesToUpdate::All, true);
             disks.refresh(true);
             networks.refresh(true);
-            components.refresh(true);
+            if let Some(components) = components.as_mut() {
+                components.refresh(true);
+            }
 
-            let stats = collect(&system, &disks, &networks, &components, cpu_count, elapsed);
+            let stats = collect(&system, &disks, &networks, components.as_ref(), cpu_count, elapsed);
 
             if app.emit(EVENT_SYSTEM_STATS, stats).is_err() {
                 RUNNING.store(false, Ordering::SeqCst);
@@ -113,15 +124,17 @@ fn collect(
     system: &System,
     disks: &Disks,
     networks: &Networks,
-    components: &Components,
+    components: Option<&Components>,
     cpu_count: usize,
     elapsed: f64,
 ) -> SystemStats {
     let cpu_frequency_mhz = system.cpus().first().map(|cpu| cpu.frequency()).unwrap_or(0);
-    let temperature = components
-        .iter()
-        .filter(|component| component.label().to_ascii_lowercase().contains("cpu"))
-        .find_map(|component| component.temperature());
+    let temperature = components.and_then(|components| {
+        components
+            .iter()
+            .filter(|component| component.label().to_ascii_lowercase().contains("cpu"))
+            .find_map(|component| component.temperature())
+    });
 
     let total_memory = system.total_memory() as f64;
     let used_memory = system.used_memory() as f64;

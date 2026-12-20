@@ -81,7 +81,7 @@ pub fn top_groups(system: &System, cpu_count: usize) -> Vec<ProcessGroup> {
 /// Termine le processus donné. Retourne une erreur si le PID n'existe plus.
 pub fn kill(pid: u32) -> Result<(), String> {
     let target = Pid::from_u32(pid);
-    let mut system = System::new();
+    let mut system = System::new().map_err(|error| format!("Cannot read the processes: {error}"))?;
     system.refresh_processes(ProcessesToUpdate::Some(&[target]), true);
 
     let process = system
