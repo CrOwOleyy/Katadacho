@@ -46,7 +46,7 @@
 ## Features
 
 The island lives at the top of the screen as a small pill. Hover it (or click it) and it opens into a menu
-with six tabs. Transparent areas let clicks through to the windows below, so it never gets in the way.
+with a row of tabs. Transparent areas let clicks through to the windows below, so it never gets in the way.
 
 ### Controls
 
@@ -68,6 +68,23 @@ by app (with a button to end them), a built-in speed test, and a RAM cleaner.
 <p align="center">
   <img src="docs/images/dashboard.png" alt="The Dashboard tab: usage rings, memory cleaner, network, top processes and speed test" width="760" />
 </p>
+
+### Day
+
+- **Weather** now and for the next four days, in the city you choose.
+- **Calendar** from its secret iCal link (Google, Outlook, iCloud and others have one): a month view, the events
+  of the day, and a reminder 10 minutes before each one.
+- **Mail:** the number of unread messages in your inbox, over IMAP with an app password (Windows only for now).
+
+### Claude chat
+
+Ask Claude something without leaving what you are doing. It uses the Claude Code CLI installed on your PC and
+your own account. Claude has no tools here: it cannot see your files or your screen.
+
+### Files
+
+Drop files on the island to keep them at hand, then open them, drag them out into another app, or send them to
+your phone. The tray only remembers where they are: the files themselves are not moved or copied.
 
 ### Clipboard
 
@@ -97,10 +114,25 @@ stays in the pill, and a sound plays at the end of each phase.
   <img src="docs/images/timer.png" alt="The Timer tab during a focus session" width="760" />
 </p>
 
+### Focus modes and focus guard
+
+**Work**, **Study**, **Sleep** and **Game** start a timer, hold back notifications, set distractions aside and
+pause your music, as you choose for each mode.
+
+The **focus guard** works on its own too. When you open something that distracts you (YouTube, TikTok, Instagram,
+X, Reddit, Facebook, Netflix, Twitch, Discord or your own words), its window is minimized while you take a breath.
+Then you decide: turn back, or go on for 5, 15 or 30 minutes.
+
+### Note
+
+One quick note, saved as you type. A line that starts with `[ ]` becomes a checkbox.
+
 ### Notifications and settings
 
 Notifications from other apps appear as a banner in the pill, with a queue, an adjustable display time and
-a list of apps to ignore. Everything is configurable: animation speed and delays, auto-hide, Pomodoro
+a list of apps to ignore. Each kind (apps, Claude, calendar, phone, updates) has its own rule: shown or not,
+with a sound or not, also during a focus mode, also during games. **Game mode** hides the island while a game or
+a video is full screen, and **lyrics** can follow the song in the pill. Everything is configurable: animation speed and delays, auto-hide, Pomodoro
 durations, the mascot's behavior, launch at sign-in and the launcher shortcut.
 
 <p align="center">
@@ -260,10 +292,16 @@ on Linux: a SQLite database (clipboard history and settings), copied images, and
   delete it.
 - **Notifications can show their content** in the pill. If you share your screen, turn off "Show content"
   in Settings.
+- **The focus guard reads the name of the window in front**, on this PC only. Nothing is recorded except how many
+  pauses you had today.
+- **Your calendar link** is stored in the database. Anyone who has it can read your calendar, so treat it like a
+  password. **Your mail password** is kept by the Windows Credential Manager, and only the unread count is read.
 - **Network calls:** the speed test contacts `speed.cloudflare.com` when you run it. On Linux, when a
   player publishes its album art as a web address (Spotify does), the cover is downloaded from there.
-  The update check downloads a small file from GitHub (it can be turned off in Settings). Nothing else
-  leaves your machine.
+  The update check downloads a small file from GitHub (it can be turned off in Settings). These only
+  happen once you set them up: the weather sends the city to `open-meteo.com`, lyrics send the title and artist of
+  the song to `lrclib.net`, the calendar and the mail count contact your own provider, and the chat goes through
+  Claude Code to Anthropic. Nothing else leaves your machine.
 
 ## Architecture
 
@@ -288,8 +326,8 @@ React (WebView)  <--- Tauri commands and events --->  Rust (native system APIs)
 ```text
 src/                        React interface
   island/IslandApp.tsx      Pill, tabs, opening and closing
-  features/                 controls, dashboard, clipboard, launcher, media, timer,
-                            notifications, settings, ai
+  features/                 controls, dashboard, day, chat, files, clipboard, launcher, media, timer,
+                            focus, note, phone, notifications, settings, ai
   components/               UI building blocks and the mascot
   hooks/                    Tauri hooks (stats, media, timer, notifications, icons)
   store/SettingsContext.tsx Shared settings with debounced saving
@@ -304,6 +342,8 @@ src-tauri/src/              Rust backend
   media/                    Now playing, playback controls, audio level
   notifications/            Windows toasts and Linux D-Bus notifications
   mcp/                      MCP server and local bridge for Claude Desktop
+  chat.rs, calendar.rs, mail.rs, file_tray.rs, documents.rs
+                            Claude chat, iCal download, unread count, file tray, note
   memory/, timer/, speedtest/, db/, settings.rs, tray.rs
 
 packaging/linux/            Fedora build image, container scripts and smoke tests
@@ -328,13 +368,13 @@ surface, and `mixer-smoke-test.sh` drives the mixer against a real PipeWire serv
 
 The README images come from `screenshots.html`: run `pnpm dev`, then open
 `http://localhost:1420/screenshots.html?scene=controls` (scenes: `pill`, `controls`, `mixer`, `dashboard`,
-`clipboard`, `launcher`, `timer`, `settings`). The page renders the real interface with fictional data.
+`clipboard`, `launcher`, `timer`, `files`, `note`, `guard`, `day`, `chat`, `lyrics`, `settings`). The page renders the real interface with fictional data.
 
 ## Known limitations
 
 - The installers are not code-signed.
 - On GNOME (Wayland), the island cannot be pinned to the top of the screen.
-- Some features are Windows only for now: the live waveform, idle and fullscreen detection, the Copilot key,
+- Some features are Windows only for now: the live waveform, idle and fullscreen detection, the focus guard, the mail count, the Copilot key,
   quick RAM cleaning and launching as administrator.
 - The launcher indexes apps and a few folders of your profile, not the whole disk.
 - macOS is not supported.
