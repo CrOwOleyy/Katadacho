@@ -180,6 +180,12 @@ mod tests {
         assert_eq!(count, Err(REFUSED.to_string()));
     }
 
+    #[tokio::test]
+    #[ignore = "needs the network"]
+    async fn a_real_server_is_reached() {
+        assert_eq!(check("imap.gmail.com", "nobody@example.invalid", "x").await, Err(REFUSED.to_string()));
+    }
+
     #[test]
     fn commands_cannot_be_smuggled_into_the_password() {
         assert!(quoted("x\"\r\nb DELETE INBOX").is_err());
