@@ -36,6 +36,7 @@ import type { GhostMood } from "../components/mascot/mood";
 import { pickMood } from "../components/mascot/pickMood";
 import { Soul } from "../components/soul/Soul";
 import { MediaPill } from "../features/media/MediaPill";
+import { useLyrics } from "../hooks/useLyrics";
 import { useMedia } from "../hooks/useMedia";
 import { useClickThroughBounds } from "../hooks/useClickThrough";
 import { useMotionConfig } from "../hooks/useMotion";
@@ -55,6 +56,7 @@ const GUARD = { width: 520, height: 132 };
 const IDLE_BASE_WIDTH = 180;
 const IDLE_MEDIA_EXTRA = 90;
 const IDLE_TIMER_EXTRA = 74;
+const IDLE_LYRICS_EXTRA = 230;
 const EXPANDED = { width: 760, height: 480 };
 const CLOCK_TICK_MS = 30_000;
 /** Inactivité au bout de laquelle la mascotte s'endort. */
@@ -110,6 +112,8 @@ export function IslandApp() {
   const { openDelayMs, closeDelayMs } = settings.animations;
   const { autoHideSeconds, showMediaInPill, hideInFullscreen } = settings.island;
   const media = showMediaInPill ? mediaInfo : null;
+  const foundLyrics = useLyrics(media);
+  const lyrics = media?.playing ? foundLyrics : null;
   const { snapshot: timer, finished } = useTimer();
   const focus = useFocusMode(timer.status, mediaInfo?.playing ?? false);
   const guard = useFocusGuard(focus.active !== null && settings.focus[focus.active].blockDistractions);
@@ -296,7 +300,7 @@ export function IslandApp() {
   };
 
   const idleSize = {
-    width: IDLE_BASE_WIDTH + (media ? IDLE_MEDIA_EXTRA : 0) + (timerVisible ? IDLE_TIMER_EXTRA : 0),
+    width: IDLE_BASE_WIDTH + (media ? IDLE_MEDIA_EXTRA : 0) + (timerVisible ? IDLE_TIMER_EXTRA : 0) + (lyrics ? IDLE_LYRICS_EXTRA : 0),
     height: IDLE_HEIGHT,
   };
   const size = gone ? GONE : !visible ? HIDDEN : expanded ? EXPANDED : aiQuestion ? QUESTION : guardStop ? GUARD : toast ? BANNER : idleSize;
@@ -474,6 +478,7 @@ export function IslandApp() {
                 media={media}
                 time={time}
                 mood={mood}
+                lyrics={lyrics}
                 timerChip={timerVisible ? <TimerChip snapshot={timer} flashing={finished !== null} /> : null}
               />
             </motion.div>
