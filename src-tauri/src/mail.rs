@@ -11,6 +11,10 @@ use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWrite
 use tokio::net::TcpStream;
 use tokio_rustls::TlsConnector;
 
+use crate::vault;
+
+/// Where the password is kept.
+const VAULT: &str = "Katadacho mail";
 const IMAPS_PORT: u16 = 993;
 const TIMEOUT: Duration = Duration::from_secs(20);
 /// More than any answer to the three commands used here.
@@ -79,64 +83,23 @@ async fn check(server: &str, address: &str, password: &str) -> Result<u32, Strin
     .map_err(|_| format!("{server} did not answer in time."))?
 }
 
-/// Where the password is kept.
-#[cfg(windows)]
-mod vault {
-    fn entry(address: &str) -> Result<keyring::Entry, String> {
-        keyring::Entry::new("Katadacho mail", address).map_err(|e| e.to_string())
-    }
-
-    pub fn save(address: &str, password: &str) -> Result<(), String> {
-        entry(address)?.set_password(password).map_err(|e| e.to_string())
-    }
-
-    pub fn load(address: &str) -> Result<String, String> {
-        entry(address)?.get_password().map_err(|_| "The password is gone. Connect the mailbox again.".to_string())
-    }
-
-    pub fn forget(address: &str) -> Result<(), String> {
-        match entry(address)?.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(error) => Err(error.to_string()),
-        }
-    }
-}
-
-// shortcut: Windows only, add the Secret Service backend of `keyring` when Linux gets the mail count.
-#[cfg(not(windows))]
-mod vault {
-    const UNAVAILABLE: &str = "The mail count is only available on Windows for now.";
-
-    pub fn save(_address: &str, _password: &str) -> Result<(), String> {
-        Err(UNAVAILABLE.to_string())
-    }
-
-    pub fn load(_address: &str) -> Result<String, String> {
-        Err(UNAVAILABLE.to_string())
-    }
-
-    pub fn forget(_address: &str) -> Result<(), String> {
-        Ok(())
-    }
-}
-
 /// Tries the account, and keeps the password only if it works. Returns the unread count.
 #[tauri::command]
 pub async fn connect_mail(server: String, address: String, password: String) -> Result<u32, String> {
     let count = check(&server, &address, &password).await?;
-    vault::save(&address, &password)?;
+    vault::save(VAULT, &address, &password)?;
     Ok(count)
 }
 
 #[tauri::command]
 pub fn disconnect_mail(address: String) -> Result<(), String> {
-    vault::forget(&address)
+    vault::forget(VAULT, &address)
 }
 
 /// Unread messages of a mailbox connected before. The caller names it, as the settings are saved with a delay.
 #[tauri::command]
 pub async fn count_unread_mail(server: String, address: String) -> Result<u32, String> {
-    check(&server, &address, &vault::load(&address)?).await
+    check(&server, &address, &vault::load(VAULT, &address)?).await
 }
 
 #[cfg(test)]

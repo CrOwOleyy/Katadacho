@@ -27,6 +27,7 @@ mod telemetry;
 mod timer;
 mod tray;
 mod updater;
+mod vault;
 mod window;
 
 use tauri::{Emitter, Manager};
