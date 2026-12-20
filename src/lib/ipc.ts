@@ -100,7 +100,7 @@ export const ipc = {
   connectMail: (server: string, address: string, password: string) =>
     invoke<number>("connect_mail", { server, address, password }),
   disconnectMail: (address: string) => invoke<void>("disconnect_mail", { address }),
-  countUnreadMail: () => invoke<number>("count_unread_mail"),
+  countUnreadMail: (server: string, address: string) => invoke<number>("count_unread_mail", { server, address }),
 
   fetchCalendar: (url: string) => invoke<string>("fetch_calendar", { url }),
 

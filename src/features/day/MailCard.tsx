@@ -51,7 +51,7 @@ function MailForm({ onConnected }: { onConnected: (address: string, server: stri
 /** Number of unread messages. */
 export function MailCard() {
   const { settings, update } = useSettings();
-  const { address } = settings.mail;
+  const { address, server } = settings.mail;
   const [count, setCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,7 +60,7 @@ export function MailCard() {
     if (!address) return;
     let active = true;
     const load = () =>
-      ipc.countUnreadMail().then(
+      ipc.countUnreadMail(server, address).then(
         (unread) => {
           if (!active) return;
           setCount(unread);
@@ -74,7 +74,7 @@ export function MailCard() {
       active = false;
       window.clearInterval(id);
     };
-  }, [address]);
+  }, [address, server]);
 
   const disconnect = async () => {
     try {
@@ -102,9 +102,9 @@ export function MailCard() {
         </div>
       ) : (
         <MailForm
-          onConnected={(connected, server, unread) => {
+          onConnected={(connected, imap, unread) => {
             setCount(unread);
-            update((s) => ({ ...s, mail: { address: connected, server } }));
+            update((s) => ({ ...s, mail: { address: connected, server: imap } }));
           }}
         />
       )}

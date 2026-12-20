@@ -7,12 +7,9 @@ use std::time::Duration;
 use rustls::pki_types::ServerName;
 use rustls::ClientConfig;
 use rustls_platform_verifier::BuilderVerifierExt;
-use tauri::State;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 use tokio_rustls::TlsConnector;
-
-use crate::settings::SettingsState;
 
 const IMAPS_PORT: u16 = 993;
 const TIMEOUT: Duration = Duration::from_secs(20);
@@ -136,11 +133,10 @@ pub fn disconnect_mail(address: String) -> Result<(), String> {
     vault::forget(&address)
 }
 
-/// Unread messages of the connected mailbox.
+/// Unread messages of a mailbox connected before. The caller names it, as the settings are saved with a delay.
 #[tauri::command]
-pub async fn count_unread_mail(settings: State<'_, SettingsState>) -> Result<u32, String> {
-    let mail = settings.snapshot().mail;
-    check(&mail.server, &mail.address, &vault::load(&mail.address)?).await
+pub async fn count_unread_mail(server: String, address: String) -> Result<u32, String> {
+    check(&server, &address, &vault::load(&address)?).await
 }
 
 #[cfg(test)]
