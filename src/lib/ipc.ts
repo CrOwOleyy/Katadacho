@@ -97,6 +97,11 @@ export const ipc = {
   },
   stopClaude: () => invoke<void>("stop_claude"),
 
+  connectMail: (server: string, address: string, password: string) =>
+    invoke<number>("connect_mail", { server, address, password }),
+  disconnectMail: (address: string) => invoke<void>("disconnect_mail", { address }),
+  countUnreadMail: () => invoke<number>("count_unread_mail"),
+
   fetchCalendar: (url: string) => invoke<string>("fetch_calendar", { url }),
 
   getDocument: (name: string) => invoke<string | null>("get_document", { name }),

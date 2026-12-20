@@ -288,6 +288,16 @@ impl Default for CalendarSettings {
     }
 }
 
+/// Mailbox whose unread messages are counted. The password is kept by the system, not here.
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MailSettings {
+    /// Empty = no mailbox.
+    pub address: String,
+    /// IMAP server.
+    pub server: String,
+}
+
 /// What happens while one of the focus modes is on.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase", default)]
@@ -355,6 +365,7 @@ pub struct Settings {
     pub focus: FocusSettings,
     pub weather: WeatherSettings,
     pub calendar: CalendarSettings,
+    pub mail: MailSettings,
 }
 
 impl Settings {

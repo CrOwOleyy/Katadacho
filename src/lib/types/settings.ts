@@ -103,6 +103,12 @@ export interface CalendarSettings {
   remind: boolean;
 }
 
+export interface MailSettings {
+  /** Empty = no mailbox. */
+  address: string;
+  server: string;
+}
+
 export interface Settings {
   mascot: MascotSettings;
   hotkeys: HotkeySettings;
@@ -116,4 +122,5 @@ export interface Settings {
   focus: FocusSettings;
   weather: WeatherSettings;
   calendar: CalendarSettings;
+  mail: MailSettings;
 }

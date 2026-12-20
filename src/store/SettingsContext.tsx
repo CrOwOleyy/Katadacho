@@ -13,6 +13,7 @@ export const FALLBACK: Settings = {
   phone: { enabled: false, maxFileMb: 2048 },
   weather: { city: "", latitude: 0, longitude: 0 },
   calendar: { url: "", remind: true },
+  mail: { address: "", server: "" },
   focus: {
     guard: false,
     breathSeconds: 5,

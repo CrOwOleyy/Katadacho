@@ -13,6 +13,7 @@ mod icon_theme;
 mod idle;
 mod launcher;
 pub mod mcp;
+mod mail;
 mod media;
 mod platform;
 pub mod memory;
@@ -112,6 +113,9 @@ pub fn run() {
             app_context::set_aside_window,
             app_context::bring_back_window,
             fullscreen::is_fullscreen_app_active,
+            mail::connect_mail,
+            mail::disconnect_mail,
+            mail::count_unread_mail,
             media::get_media_state,
             media::levels::start_audio_levels,
             media::levels::stop_audio_levels,
