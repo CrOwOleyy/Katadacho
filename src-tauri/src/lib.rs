@@ -27,6 +27,7 @@ mod telemetry;
 mod timer;
 mod tray;
 mod updater;
+mod t3code;
 mod vault;
 mod window;
 
@@ -129,6 +130,10 @@ pub fn run() {
             calendar::fetch_calendar,
             chat::ask_claude,
             chat::stop_claude,
+            t3code::t3code_state,
+            t3code::connect_t3code,
+            t3code::disconnect_t3code,
+            t3code::open_t3code,
             documents::get_document,
             documents::save_document,
             settings::get_settings,
