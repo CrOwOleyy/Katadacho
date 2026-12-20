@@ -5,6 +5,7 @@ import { useSettings } from "../../store/SettingsContext";
 import { AutostartToggle } from "./AutostartToggle";
 import { BlockedApps } from "./BlockedApps";
 import { ClaudeBridgeSetting } from "./ClaudeBridgeSetting";
+import { FocusGuardSetting } from "./FocusGuardSetting";
 import { HotkeySetting } from "./HotkeySetting";
 import { NotificationAccess } from "./NotificationAccess";
 import { PhoneSetting } from "./PhoneSetting";
@@ -226,6 +227,8 @@ export function SettingsTab() {
               />
             </SettingRow>
           </BentoCard>
+
+          <FocusGuardSetting />
 
           <BentoCard title="Notifications" icon={<Bell size={14} />}>
             <NotificationAccess />
