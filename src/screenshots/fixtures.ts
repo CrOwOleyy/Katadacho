@@ -151,4 +151,13 @@ export function stats(tick: number): SystemStats {
   };
 }
 
-export const note = "Weekend\n[x] Book the train\n[ ] Buy a birthday card\n[ ] Water the plants\n\nDoor code: ask Sam";
+export const fileInfos: Record<string, { isFolder: boolean; size: number }> = {
+  "C:\\Users\\Sam\\Documents\\Invoice March.pdf": { isFolder: false, size: 248_000 },
+  "C:\\Users\\Sam\\Pictures\\Holiday photos": { isFolder: true, size: 0 },
+  "C:\\Users\\Sam\\Downloads\\presentation.pptx": { isFolder: false, size: 5_600_000 },
+};
+
+export const documents: Record<string, string> = {
+  tray: JSON.stringify([...Object.keys(fileInfos), "C:\\old.txt"]),
+  note: "Weekend\n[x] Book the train\n[ ] Buy a birthday card\n[ ] Water the plants\n\nDoor code: ask Sam",
+};
