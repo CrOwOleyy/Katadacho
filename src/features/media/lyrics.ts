@@ -26,7 +26,7 @@ export function parseLrc(text: string): LyricLine[] {
 
 /** Index of the line being sung, or -1 before the first one. */
 export function lineAt(lines: LyricLine[], seconds: number): number {
-  return lines.findLastIndex((line) => line.at <= seconds);
+  return lines.filter((line) => line.at <= seconds).length - 1;
 }
 
 /** The timed lyrics closest to this length, or null. Without a known length, the first ones are used. */
