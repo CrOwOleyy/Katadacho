@@ -14,6 +14,7 @@ import type { ClaudeConfigStatus } from "./types/ai";
 import type { UpdateInfo } from "./types/updates";
 import type { ForegroundApp } from "./videoApps";
 import type { PairingCode, PhoneStatus } from "./types/phone";
+import type { T3State } from "./types/t3code";
 
 export const ipc = {
   updateIslandBounds: (bounds: IslandBounds) => invoke<void>("update_island_bounds", { bounds }),
@@ -101,6 +102,11 @@ export const ipc = {
     invoke<number>("connect_mail", { server, address, password }),
   disconnectMail: (address: string) => invoke<void>("disconnect_mail", { address }),
   countUnreadMail: (server: string, address: string) => invoke<number>("count_unread_mail", { server, address }),
+
+  t3CodeState: () => invoke<T3State>("t3code_state"),
+  connectT3Code: (code: string) => invoke<void>("connect_t3code", { code }),
+  disconnectT3Code: () => invoke<void>("disconnect_t3code"),
+  openT3Code: () => invoke<void>("open_t3code"),
 
   fetchCalendar: (url: string) => invoke<string>("fetch_calendar", { url }),
 
