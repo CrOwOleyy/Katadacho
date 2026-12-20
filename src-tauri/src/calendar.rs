@@ -21,6 +21,18 @@ fn calendar_url(link: &str) -> Result<reqwest::Url, String> {
     Ok(url)
 }
 
+/// The body of an answer, or nothing when it is larger than `max` bytes.
+pub async fn read_up_to(mut response: reqwest::Response, max: usize) -> reqwest::Result<Option<Vec<u8>>> {
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        if bytes.len() + chunk.len() > max {
+            return Ok(None);
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(Some(bytes))
+}
+
 #[tauri::command]
 pub async fn fetch_calendar(url: String) -> Result<String, String> {
     let url = calendar_url(&url)?;
@@ -28,14 +40,8 @@ pub async fn fetch_calendar(url: String) -> Result<String, String> {
     let failed = |error: reqwest::Error| format!("The calendar could not be downloaded: {}", error.without_url());
 
     let client = reqwest::Client::builder().timeout(TIMEOUT).https_only(true).build().map_err(failed)?;
-    let mut response = client.get(url).send().await.and_then(|r| r.error_for_status()).map_err(failed)?;
-    let mut bytes = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(failed)? {
-        if bytes.len() + chunk.len() > MAX_BYTES {
-            return Err("This calendar is too large.".to_string());
-        }
-        bytes.extend_from_slice(&chunk);
-    }
+    let response = client.get(url).send().await.and_then(|r| r.error_for_status()).map_err(failed)?;
+    let bytes = read_up_to(response, MAX_BYTES).await.map_err(failed)?.ok_or("This calendar is too large.")?;
     let text = String::from_utf8_lossy(&bytes).into_owned();
     if !text.trim_start_matches('\u{feff}').trim_start().starts_with("BEGIN:VCALENDAR") {
         return Err("This link does not lead to a calendar. Use the secret address in iCal format.".to_string());
