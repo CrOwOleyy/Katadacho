@@ -3,6 +3,7 @@ import type { AppVolume, AudioState, IslandBounds, NetworkBluetoothState } from 
 import type { SpeedtestEvent } from "./types/speedtest";
 import type { ClipboardFilter, ClipboardItem } from "./types/clipboard";
 import type { LauncherResult } from "./types/launcher";
+import type { FileInfo } from "./types/files";
 import type { MediaInfo, MediaPosition } from "./types/media";
 import type { CleanResult } from "./types/memory";
 import type { Settings } from "./types/settings";
@@ -50,6 +51,7 @@ export const ipc = {
   launchItem: (path: string, runAsAdmin: boolean) => invoke<void>("launch_item", { path, runAsAdmin }),
   openItemLocation: (path: string) => invoke<void>("open_item_location", { path }),
   reindexLauncher: () => invoke<void>("reindex_launcher"),
+  getFileInfos: (paths: string[]) => invoke<(FileInfo | null)[]>("get_file_infos", { paths }),
   /** Starts a native drag of these files, as if they came from the file manager. `icon` is a PNG in base64. */
   dragFiles: (paths: string[], icon: string) =>
     invoke<void>("plugin:drag|start_drag", {

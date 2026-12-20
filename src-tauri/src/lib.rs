@@ -4,6 +4,7 @@ mod com;
 mod controls;
 mod db;
 mod documents;
+mod file_tray;
 mod app_context;
 mod fullscreen;
 mod icon_theme;
@@ -114,6 +115,7 @@ pub fn run() {
             media::controls::media_previous,
             media::controls::media_seek,
             media::controls::media_position,
+            file_tray::get_file_infos,
             documents::get_document,
             documents::save_document,
             settings::get_settings,
