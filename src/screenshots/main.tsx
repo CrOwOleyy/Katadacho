@@ -15,13 +15,19 @@ import { FALLBACK, SettingsProvider } from "../store/SettingsContext";
 import * as fixtures from "./fixtures";
 
 /** Each scene opens the island on one tab; `pill` keeps it collapsed, `mixer` scrolls Controls down. */
-const SCENES = ["pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "guard", "day", "settings"] as const;
+const SCENES = ["pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "guard", "day", "lyrics", "settings"] as const;
 type Scene = (typeof SCENES)[number];
 
 const requested = new URLSearchParams(window.location.search).get("scene");
 const scene: Scene = SCENES.includes(requested as Scene) ? (requested as Scene) : "controls";
 
 const settings = { ...FALLBACK, weather: fixtures.city, calendar: { url: scene === "day" ? "https://example.com/demo.ics" : "", remind: true }, focus: { ...FALLBACK.focus, guard: scene === "guard" }, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
+// Made-up lines, so that no real song is shown nor looked up.
+if (scene === "lyrics") {
+  settings.island.showLyrics = true;
+  const lines = Array.from({ length: 40 }, (_, i) => `[00:${String(i * 3).padStart(2, "0")}.00] Line number ${i + 1} of a made-up song`);
+  window.fetch = async () => Response.json([{ duration: fixtures.mediaPosition.durationSeconds, syncedLyrics: lines.join("\n") }]);
+}
 const timer = scene === "timer" ? fixtures.focusTimer : fixtures.idleTimer;
 const timers: number[] = [];
 
@@ -143,7 +149,7 @@ const TAB_LABELS: Partial<Record<Scene, string>> = {
 
 async function play() {
   await wait(800);
-  if (scene !== "pill" && scene !== "guard") {
+  if (scene !== "pill" && scene !== "guard" && scene !== "lyrics") {
     // The pill is the first element inside the island root: a click opens the menu.
     (document.querySelector("#root > div > div") as HTMLElement | null)?.click();
     await wait(700);
