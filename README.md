@@ -81,6 +81,13 @@ by app (with a button to end them), a built-in speed test, and a RAM cleaner.
 Ask Claude something without leaving what you are doing. It uses the Claude Code CLI installed on your PC and
 your own account. Claude has no tools here: it cannot see your files or your screen.
 
+### T3 Code
+
+If [T3 Code](https://github.com/pingdotgg/t3code) is installed, the island follows its agents: a chip in the pill
+shows how many are working, and a notification tells you when one finishes, fails or needs you. Connect it once in
+the **T3 Code** tab, with a pairing link made in T3 Code under Settings, Sharing & access. Katadacho only asks to
+read: it cannot answer, start or stop an agent. The access lasts 30 days (Windows only for now).
+
 ### Files
 
 Drop files on the island to keep them at hand, then open them, drag them out into another app, or send them to
@@ -296,6 +303,8 @@ on Linux: a SQLite database (clipboard history and settings), copied images, and
   pauses you had today.
 - **Your calendar link** is stored in the database. Anyone who has it can read your calendar, so treat it like a
   password. **Your mail password** is kept by the Windows Credential Manager, and only the unread count is read.
+- **T3 Code** is read from its server on this PC, and nothing is sent elsewhere. The access token is kept by the
+  Windows Credential Manager.
 - **Network calls:** the speed test contacts `speed.cloudflare.com` when you run it. On Linux, when a
   player publishes its album art as a web address (Spotify does), the cover is downloaded from there.
   The update check downloads a small file from GitHub (it can be turned off in Settings). These only
@@ -326,7 +335,7 @@ React (WebView)  <--- Tauri commands and events --->  Rust (native system APIs)
 ```text
 src/                        React interface
   island/IslandApp.tsx      Pill, tabs, opening and closing
-  features/                 controls, dashboard, day, chat, files, clipboard, launcher, media, timer,
+  features/                 controls, dashboard, day, chat, t3code, files, clipboard, launcher, media, timer,
                             focus, note, phone, notifications, settings, ai
   components/               UI building blocks and the mascot
   hooks/                    Tauri hooks (stats, media, timer, notifications, icons)
@@ -342,8 +351,8 @@ src-tauri/src/              Rust backend
   media/                    Now playing, playback controls, audio level
   notifications/            Windows toasts and Linux D-Bus notifications
   mcp/                      MCP server and local bridge for Claude Desktop
-  chat.rs, calendar.rs, mail.rs, file_tray.rs, documents.rs
-                            Claude chat, iCal download, unread count, file tray, note
+  chat.rs, t3code.rs, calendar.rs, mail.rs, vault.rs, file_tray.rs, documents.rs
+                            Claude chat, T3 Code agents, iCal download, unread count, passwords, file tray, note
   memory/, timer/, speedtest/, db/, settings.rs, tray.rs
 
 packaging/linux/            Fedora build image, container scripts and smoke tests
@@ -368,13 +377,13 @@ surface, and `mixer-smoke-test.sh` drives the mixer against a real PipeWire serv
 
 The README images come from `screenshots.html`: run `pnpm dev`, then open
 `http://localhost:1420/screenshots.html?scene=controls` (scenes: `pill`, `controls`, `mixer`, `dashboard`,
-`clipboard`, `launcher`, `timer`, `files`, `note`, `guard`, `day`, `chat`, `lyrics`, `settings`). The page renders the real interface with fictional data.
+`clipboard`, `launcher`, `timer`, `files`, `note`, `guard`, `day`, `chat`, `t3code`, `t3code-pair`, `lyrics`, `settings`). The page renders the real interface with fictional data.
 
 ## Known limitations
 
 - The installers are not code-signed.
 - On GNOME (Wayland), the island cannot be pinned to the top of the screen.
-- Some features are Windows only for now: the live waveform, idle and fullscreen detection, the focus guard, the mail count, the Copilot key,
+- Some features are Windows only for now: the live waveform, idle and fullscreen detection, the focus guard, the mail count, T3 Code, the Copilot key,
   quick RAM cleaning and launching as administrator.
 - The launcher indexes apps and a few folders of your profile, not the whole disk.
 - macOS is not supported.
