@@ -3,7 +3,7 @@ import { useSettings } from "../../store/SettingsContext";
 
 const KINDS: { id: NotificationKind; label: string }[] = [
   { id: "system", label: "Apps of this PC" },
-  { id: "claude", label: "Claude" },
+  { id: "claude", label: "Claude and T3 Code" },
   { id: "calendar", label: "Calendar" },
   { id: "phone", label: "Phone" },
   { id: "updates", label: "Updates" },
