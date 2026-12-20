@@ -213,6 +213,58 @@ impl Default for PhoneSettings {
     }
 }
 
+/// What happens while one of the focus modes is on.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FocusMode {
+    /// Length in minutes. 0 = until the user ends it.
+    pub minutes: u32,
+    /// Sets distracting sites and apps aside.
+    pub block_distractions: bool,
+    /// Holds back every notification except the messages from Claude.
+    pub only_claude: bool,
+    /// Pauses what is playing at the start when `false`.
+    pub keep_music: bool,
+}
+
+impl Default for FocusMode {
+    fn default() -> Self {
+        Self { minutes: 50, block_distractions: true, only_claude: true, keep_music: true }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FocusSettings {
+    /// A short breathing pause before a distracting site or app, even without a focus mode.
+    pub guard: bool,
+    /// Length of the pause, in seconds.
+    pub breath_seconds: u32,
+    /// Distracting sites and apps, by identifier (the list lives in the interface).
+    pub sites: Vec<String>,
+    /// More words to look for in window titles.
+    pub words: Vec<String>,
+    pub work: FocusMode,
+    pub study: FocusMode,
+    pub sleep: FocusMode,
+    pub game: FocusMode,
+}
+
+impl Default for FocusSettings {
+    fn default() -> Self {
+        Self {
+            guard: false,
+            breath_seconds: 5,
+            sites: ["youtube", "tiktok", "instagram"].map(String::from).to_vec(),
+            words: Vec::new(),
+            work: FocusMode::default(),
+            study: FocusMode { minutes: 25, ..FocusMode::default() },
+            sleep: FocusMode { minutes: 0, block_distractions: false, keep_music: false, ..FocusMode::default() },
+            game: FocusMode { minutes: 0, block_distractions: false, ..FocusMode::default() },
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -225,6 +277,7 @@ pub struct Settings {
     pub mascot: MascotSettings,
     pub updates: UpdateSettings,
     pub phone: PhoneSettings,
+    pub focus: FocusSettings,
 }
 
 impl Settings {
@@ -252,6 +305,13 @@ impl Settings {
 
         self.mascot.night_start_hour = self.mascot.night_start_hour.min(23);
         self.mascot.night_end_hour = self.mascot.night_end_hour.min(23);
+
+        let f = &mut self.focus;
+        f.breath_seconds = f.breath_seconds.clamp(3, 30);
+        f.words.retain(|word| !word.trim().is_empty());
+        for mode in [&mut f.work, &mut f.study, &mut f.sleep, &mut f.game] {
+            mode.minutes = mode.minutes.min(600);
+        }
 
         self.phone.max_file_mb = self.phone.max_file_mb.clamp(1, 20_480);
 
@@ -349,12 +409,16 @@ mod tests {
         settings.animations.speed = 99.0;
         settings.timer.focus_minutes = 0;
         settings.notifications.display_seconds = 0;
+        settings.focus.breath_seconds = 0;
+        settings.focus.sleep.minutes = 9999;
         settings.notifications.blocked_apps = vec!["  ".into(), "Discord".into()];
 
         let clean = settings.sanitized();
         assert_eq!(clean.animations.speed, 3.0);
         assert_eq!(clean.timer.focus_minutes, 1);
         assert_eq!(clean.notifications.display_seconds, 2);
+        assert_eq!(clean.focus.breath_seconds, 3);
+        assert_eq!(clean.focus.sleep.minutes, 600);
         assert_eq!(clean.notifications.blocked_apps, vec!["Discord".to_string()]);
     }
 }

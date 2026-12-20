@@ -61,6 +61,23 @@ export interface PhoneSettings {
   maxFileMb: number;
 }
 
+export type FocusModeId = "work" | "study" | "sleep" | "game";
+
+export interface FocusMode {
+  /** 0 = until the user ends it. */
+  minutes: number;
+  blockDistractions: boolean;
+  onlyClaude: boolean;
+  keepMusic: boolean;
+}
+
+export interface FocusSettings extends Record<FocusModeId, FocusMode> {
+  guard: boolean;
+  breathSeconds: number;
+  sites: string[];
+  words: string[];
+}
+
 export interface Settings {
   mascot: MascotSettings;
   hotkeys: HotkeySettings;
@@ -71,4 +88,5 @@ export interface Settings {
   clipboard: ClipboardSettings;
   updates: UpdateSettings;
   phone: PhoneSettings;
+  focus: FocusSettings;
 }

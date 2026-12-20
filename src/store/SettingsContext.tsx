@@ -11,6 +11,16 @@ export const FALLBACK: Settings = {
   hotkeys: { launcher: "alt+space" },
   updates: { channel: "stable", autoCheck: true },
   phone: { enabled: false, maxFileMb: 2048 },
+  focus: {
+    guard: false,
+    breathSeconds: 5,
+    sites: ["youtube", "tiktok", "instagram"],
+    words: [],
+    work: { minutes: 50, blockDistractions: true, onlyClaude: true, keepMusic: true },
+    study: { minutes: 25, blockDistractions: true, onlyClaude: true, keepMusic: true },
+    sleep: { minutes: 0, blockDistractions: false, onlyClaude: true, keepMusic: false },
+    game: { minutes: 0, blockDistractions: false, onlyClaude: true, keepMusic: true },
+  },
   animations: { enabled: true, speed: 1, openDelayMs: 300, closeDelayMs: 450, tabTransitionMs: 140 },
   island: { autoHideSeconds: 15, showMediaInPill: true, hideInFullscreen: true },
   timer: {
