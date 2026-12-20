@@ -15,7 +15,7 @@ import { FALLBACK, SettingsProvider } from "../store/SettingsContext";
 import * as fixtures from "./fixtures";
 
 /** Each scene opens the island on one tab; `pill` keeps it collapsed, `mixer` scrolls Controls down. */
-const SCENES = ["pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "guard", "day", "lyrics", "settings"] as const;
+const SCENES = ["pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "guard", "day", "chat", "lyrics", "settings"] as const;
 type Scene = (typeof SCENES)[number];
 
 const requested = new URLSearchParams(window.location.search).get("scene");
@@ -91,6 +91,11 @@ mockIPC(
         return null;
       case "get_clipboard_history":
         return fixtures.clipboard();
+      case "ask_claude": {
+        const channel = payload.onText as { onmessage: (text: string) => void };
+        channel.onmessage("Here is a short plan:\n\n1. Write the **outline**\n2. Draft one part a day\n3. Keep `Friday` to review");
+        return { sessionId: "demo" };
+      }
       case "fetch_calendar":
         return fixtures.calendar();
       case "get_document":
@@ -143,6 +148,7 @@ const TAB_LABELS: Partial<Record<Scene, string>> = {
   timer: "Timer",
   files: "Files",
   day: "Day",
+  chat: "Claude",
   note: "Note",
   settings: "Settings",
 };
