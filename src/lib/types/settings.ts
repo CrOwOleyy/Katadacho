@@ -78,6 +78,13 @@ export interface FocusSettings extends Record<FocusModeId, FocusMode> {
   words: string[];
 }
 
+export interface WeatherSettings {
+  /** Empty = no weather. */
+  city: string;
+  latitude: number;
+  longitude: number;
+}
+
 export interface Settings {
   mascot: MascotSettings;
   hotkeys: HotkeySettings;
@@ -89,4 +96,5 @@ export interface Settings {
   updates: UpdateSettings;
   phone: PhoneSettings;
   focus: FocusSettings;
+  weather: WeatherSettings;
 }

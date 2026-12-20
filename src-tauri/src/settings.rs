@@ -213,6 +213,15 @@ impl Default for PhoneSettings {
     }
 }
 
+/// Where to show the weather for. Nothing is looked up while `city` is empty.
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct WeatherSettings {
+    pub city: String,
+    pub latitude: f64,
+    pub longitude: f64,
+}
+
 /// What happens while one of the focus modes is on.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase", default)]
@@ -278,6 +287,7 @@ pub struct Settings {
     pub updates: UpdateSettings,
     pub phone: PhoneSettings,
     pub focus: FocusSettings,
+    pub weather: WeatherSettings,
 }
 
 impl Settings {
@@ -305,6 +315,9 @@ impl Settings {
 
         self.mascot.night_start_hour = self.mascot.night_start_hour.min(23);
         self.mascot.night_end_hour = self.mascot.night_end_hour.min(23);
+
+        self.weather.latitude = self.weather.latitude.clamp(-90.0, 90.0);
+        self.weather.longitude = self.weather.longitude.clamp(-180.0, 180.0);
 
         let f = &mut self.focus;
         f.breath_seconds = f.breath_seconds.clamp(3, 30);

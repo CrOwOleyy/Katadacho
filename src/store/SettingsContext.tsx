@@ -11,6 +11,7 @@ export const FALLBACK: Settings = {
   hotkeys: { launcher: "alt+space" },
   updates: { channel: "stable", autoCheck: true },
   phone: { enabled: false, maxFileMb: 2048 },
+  weather: { city: "", latitude: 0, longitude: 0 },
   focus: {
     guard: false,
     breathSeconds: 5,
