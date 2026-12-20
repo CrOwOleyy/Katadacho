@@ -84,6 +84,7 @@ fn pc_name() -> String {
 /// Shows a short notice in the island.
 fn notify(app: &AppHandle, app_name: &str, title: &str, body: &str) {
     let toast = Toast {
+        kind: "phone",
         id: FIRST_TOAST_ID + NEXT_TOAST.fetch_add(1, Ordering::SeqCst) % 0x1000_0000,
         app_name: app_name.to_string(),
         title: title.to_string(),

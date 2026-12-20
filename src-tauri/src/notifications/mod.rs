@@ -154,7 +154,7 @@ mod tests {
     use super::*;
 
     fn toast(id: u32, app: &str, created_ms: i64) -> Toast {
-        Toast { id, app_name: app.into(), title: "t".into(), body: String::new(), created_ms }
+        Toast { id, kind: "system", app_name: app.into(), title: "t".into(), body: String::new(), created_ms }
     }
 
     #[cfg(windows)]

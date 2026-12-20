@@ -70,7 +70,7 @@ fn to_toast(notification: &UserNotification) -> Option<Toast> {
         .map(|time| time.UniversalTime / TICKS_PER_MS - WINDOWS_TO_UNIX_EPOCH_MS)
         .unwrap_or(0);
 
-    Some(Toast { id, app_name, title, body: texts.join("\n"), created_ms })
+    Some(Toast { id, kind: "system", app_name, title, body: texts.join("\n"), created_ms })
 }
 
 /// Toasts actuellement présents dans le centre de notifications. Le COM doit être initialisé.
