@@ -46,7 +46,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, label, live = fals
       onPointerDown={() => setDragging(true)}
       onPointerUp={() => setDragging(false)}
       onPointerCancel={() => setDragging(false)}
-      className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/10 accent-[color:var(--accent-color)]"
+      className="level-range h-1.5 min-w-0 w-full cursor-pointer appearance-none rounded-full bg-white/10 accent-[color:var(--accent-color)]"
       style={{
         background: `linear-gradient(to right, var(--accent-color) ${percent}%, rgba(255,255,255,0.1) ${percent}%)`,
       }}

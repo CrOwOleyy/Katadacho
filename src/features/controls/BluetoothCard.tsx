@@ -13,7 +13,7 @@ export function BluetoothCard({ state, onToggle }: BluetoothCardProps) {
 
   return (
     <BentoCard title="Bluetooth" icon={<Bluetooth size={14} />} className="col-span-2">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <span className="truncate text-sm font-medium">
           {first
             ? others.length > 0

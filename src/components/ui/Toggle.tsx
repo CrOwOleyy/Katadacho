@@ -28,7 +28,7 @@ export function Toggle({ checked, disabled = false, label, onChange }: TogglePro
       <motion.span
         animate={{ x: isOn ? 20 : 0 }}
         transition={spring}
-        className="h-5 w-5 rounded-full bg-white shadow"
+        className="size-[18px] rounded-full bg-white shadow-sm shadow-black/30"
       />
     </button>
   );

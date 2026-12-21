@@ -15,16 +15,19 @@ const CAPTION: Record<GhostMood, string> = {
   watching: "Watching",
 };
 
-const GHOST_SIZE = 118;
+const GHOST_SIZE = 108;
 
 export function MascotCard({ mood }: { mood: GhostMood }) {
   const { settings } = useSettings();
   const { enabled, speed } = settings.animations;
 
   return (
-    <section className="col-span-2 flex flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-2xl">
+    <section className="mascot-space bento relative isolate col-span-2 flex flex-col items-center justify-center gap-2 overflow-hidden rounded-[20px] p-3">
+      <div aria-hidden="true" className="orbit" />
       <Ghost size={GHOST_SIZE} mood={mood} animated={enabled} speed={speed} followCursor={settings.mascot.followCursor} />
-      <p className="text-xs font-medium text-white/60">{CAPTION[mood]}</p>
+      <p className="flex items-center gap-1.5 text-xs font-medium text-white/80">
+        <span className="size-1.5 rounded-full bg-accent" />{CAPTION[mood]}
+      </p>
     </section>
   );
 }

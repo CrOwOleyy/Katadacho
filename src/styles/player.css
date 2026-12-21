@@ -1,0 +1,131 @@
+[data-spotify] {
+  --waveform-color: var(--accent-color);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--accent-color) 9%, transparent), transparent 70%);
+}
+
+.player {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 184px;
+  border-radius: 20px;
+  background-image:
+    radial-gradient(ellipse at 10% 12%, var(--tint), transparent 85%),
+    linear-gradient(115deg, #ffffff0f, #ffffff03);
+}
+
+.album-light {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: -35%;
+  width: 170%;
+  max-width: none;
+  height: 170%;
+  object-fit: cover;
+  opacity: 0.32;
+  filter: blur(40px) saturate(155%);
+  mask-image: linear-gradient(110deg, black 5%, #000b 45%, #0005 85%);
+}
+
+.album-art {
+  display: grid;
+  place-items: center;
+  width: 118px;
+  aspect-ratio: 1;
+  flex: none;
+  overflow: hidden;
+  background: var(--tint);
+  color: #ffffffa6;
+  border-radius: 15px;
+  box-shadow: 0 0 0 1px #ffffff24, 0 8px 20px #0004;
+}
+
+.player-button, .player-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffffda;
+  border-radius: 999px;
+  transition: background-color 140ms, color 140ms;
+}
+
+.player-button {
+  width: 30px;
+  height: 30px;
+}
+
+.player-chip {
+  gap: 5px;
+  padding: 6px 11px;
+  font-size: 11px;
+  font-weight: 600;
+  background-color: #ffffff0d;
+  border: 1px solid #ffffff20;
+}
+
+.player-button:hover, .player-chip:hover {
+  background-color: #ffffff20;
+  color: white;
+}
+
+.player-button.play, .player-chip.selected {
+  background-color: #fff;
+  color: #11121a;
+  box-shadow: 0 3px 8px #0002;
+}
+
+.player-button.play {
+  width: 34px;
+  height: 34px;
+}
+
+.player-button.play:hover, .player-chip.selected:hover {
+  background-color: color-mix(in srgb, white 80%, var(--accent-color));
+}
+
+.lyric-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 20px;
+  background: linear-gradient(120deg, #0001, #0003);
+  border-left: 1px solid #ffffff17;
+}
+
+.mascot-space {
+  background-image: radial-gradient(ellipse at 50% 40%, var(--tint), transparent 78%);
+}
+
+.orbit {
+  position: absolute;
+  z-index: -1;
+  top: 42%;
+  left: 50%;
+  width: 125px;
+  height: 125px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #ffffff13;
+  border-radius: 100%;
+  outline: 1px solid #ffffff0f;
+  outline-offset: 18px;
+}
+
+.orbit::before, .orbit::after {
+  content: "";
+  position: absolute;
+  top: 26%;
+  left: -12%;
+  width: 6px;
+  height: 6px;
+  background-color: var(--accent-color);
+  box-shadow: 0 0 10px var(--accent-color);
+  border-radius: 100%;
+}
+
+.orbit::after {
+  top: 66%;
+  left: 110%;
+  opacity: 0.55;
+  transform: scale(0.65);
+}

@@ -10,10 +10,10 @@ interface BentoCardProps {
 export function BentoCard({ title, icon, children, className = "" }: BentoCardProps) {
   return (
     <section
-      className={`flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-2xl ${className}`}
+      className={`bento flex min-w-0 flex-col gap-3 rounded-[18px] p-4 ${className}`}
     >
-      <header className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-white/50">
-        <span className="text-[color:var(--accent-color)]">{icon}</span>
+      <header className="flex items-center gap-2 text-[13px] font-semibold tracking-[-0.015em] text-white/90">
+        <span className="card-icon">{icon}</span>
         {title}
       </header>
       {children}
