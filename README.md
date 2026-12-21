@@ -176,9 +176,22 @@ with a sound or not, also during a focus mode, also during games. **Game mode** 
 a video is full screen, and **lyrics** can follow the song in the pill. Everything is configurable: animation speed and delays, auto-hide, Pomodoro
 durations, the mascot's behavior, launch at sign-in and the launcher shortcut.
 
+### Appearance
+
+Open **Settings → Appearance** to try Classic, Lagoon, Iris, Ember, Rose or Glacier. Click the preview
+to expand and collapse a miniature island. Changes also apply to the real island and save automatically.
+
 <p align="center">
-  <img src="docs/images/settings.png" alt="The Settings tab" width="760" />
+  <img src="docs/images/settings.png" alt="The Iris theme with a live island preview, color pickers, effects, shape and opening controls" width="760" />
 </p>
+
+- Choose surface and accent colors using the swatches or six-digit hex codes. Very bright surfaces
+  and dark accents are adjusted for readability.
+- Adjust background opacity, blur and edge glow. Text and controls stay opaque. Blur softens the
+  island's tint and any backdrop available to the webview. It never takes a screenshot of the desktop.
+- Choose a pill, rounded rectangle or notch. Opening and closing can use a spring, a smooth transition
+  or an instant change. The main animation switch and speed still apply.
+- **Reset appearance** restores Classic and leaves your other settings alone.
 
 ## The mascot
 
@@ -416,7 +429,7 @@ surface, and `mixer-smoke-test.sh` drives the mixer against a real PipeWire serv
 
 The README images come from `screenshots.html`: run `pnpm dev`, then open
 `http://localhost:1420/screenshots.html?scene=controls` (scenes: `pill`, `activity-pill`, `activities`, `controls`, `mixer`, `dashboard`,
-`clipboard`, `launcher`, `timer`, `files`, `smart-drop`, `note`, `guard`, `day`, `chat`, `t3code`, `t3code-pair`, `lyrics`, `settings`). The page renders the real interface with fictional data.
+`clipboard`, `launcher`, `timer`, `files`, `smart-drop`, `note`, `guard`, `day`, `chat`, `t3code`, `t3code-pair`, `lyrics`, `settings`, `appearance`). The page renders the real interface with fictional data.
 
 ## Known limitations
 

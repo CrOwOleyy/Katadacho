@@ -10,13 +10,14 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "../styles/globals.css";
 import { IslandApp } from "../island/IslandApp";
+import { THEMES } from "../island/appearance";
 import type { LiveActivity } from "../lib/types/activities";
 import type { MediaInfo, MediaPosition } from "../lib/types/media";
 import { FALLBACK, SettingsProvider } from "../store/SettingsContext";
 import * as fixtures from "./fixtures";
 
 /** Each scene opens the island on one tab; `pill` keeps it collapsed, `mixer` scrolls Controls down. */
-const SCENES = ["pill", "activities", "activity-pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "smart-drop", "note", "guard", "day", "chat", "t3code", "t3code-pair", "lyrics", "settings"] as const;
+const SCENES = ["pill", "activities", "activity-pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "smart-drop", "note", "guard", "day", "chat", "t3code", "t3code-pair", "lyrics", "settings", "appearance"] as const;
 type Scene = (typeof SCENES)[number];
 
 const requested = new URLSearchParams(window.location.search).get("scene");
@@ -24,6 +25,7 @@ const scene: Scene = SCENES.includes(requested as Scene) ? (requested as Scene) 
 
 const settings = { ...FALLBACK, mail: { address: "sam@example.com", server: "imap.example.com" }, weather: fixtures.city, calendar: { url: scene === "day" ? "https://example.com/demo.ics" : "", remind: true }, focus: { ...FALLBACK.focus, guard: scene === "guard" }, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
 const dropPath = "C:\\Users\\Sam\\Pictures\\Coast at sunset.png";
+if (scene === "appearance") settings.appearance = THEMES.Iris;
 if (scene === "smart-drop") {
   settings.phone = { ...settings.phone, enabled: true };
   fixtures.fileInfos[dropPath] = { isFolder: false, size: 3_720_000 };
@@ -75,6 +77,10 @@ mockIPC(
     switch (command) {
       case "get_settings":
         return settings;
+      case "save_settings":
+        return payload.settings;
+      case "reset_settings":
+        return FALLBACK;
       case "get_media_state":
         return nowPlaying ?? fixtures.media();
       case "media_position":
@@ -178,6 +184,7 @@ const TAB_LABELS: Partial<Record<Scene, string>> = {
   "t3code-pair": "T3 Code",
   note: "Note",
   settings: "Settings",
+  appearance: "Settings",
 };
 
 async function play() {
