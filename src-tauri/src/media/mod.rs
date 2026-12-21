@@ -21,8 +21,29 @@ pub struct MediaInfo {
     pub title: String,
     pub artist: String,
     pub playing: bool,
+    pub spotify: bool,
     pub cover_base64: Option<String>,
     pub cover_mime: Option<String>,
+}
+
+/// Only classify a desktop player by its session ID, never by the track or a browser title.
+fn is_spotify(source: &str) -> bool {
+    let source = source.to_ascii_lowercase();
+    let id = source.strip_prefix("org.mpris.mediaplayer2.").unwrap_or(&source);
+    matches!(id, "spotify" | "spotify.exe" | "spotify.desktop")
+        || (id.starts_with("spotifyab.spotifymusic_") && id.ends_with("!spotify"))
+        || (source.starts_with("org.mpris.mediaplayer2.") && id.starts_with("spotify."))
+}
+
+#[test]
+fn spotify_desktop_sessions() {
+    assert!(is_spotify("Spotify.exe"));
+    assert!(is_spotify("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"));
+    assert!(is_spotify("org.mpris.MediaPlayer2.spotify"));
+    assert!(is_spotify("org.mpris.MediaPlayer2.spotify.instance42"));
+    assert!(!is_spotify("org.mpris.MediaPlayer2.chromium.instance1"));
+    assert!(!is_spotify("notspotify.exe"));
+    assert!(!is_spotify(""));
 }
 
 /// Dernier état connu, pour que le frontend puisse le relire au montage sans attendre un événement.

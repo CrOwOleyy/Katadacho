@@ -80,6 +80,7 @@ fn snapshot(session: &GlobalSystemMediaTransportControlsSession, cache: &mut Opt
         title,
         artist,
         playing,
+        spotify: session.SourceAppUserModelId().is_ok_and(|id| super::is_spotify(&id.to_string())),
         cover_base64: cover.map(|(_, bytes)| STANDARD.encode(bytes)),
         cover_mime: cover.map(|(mime, _)| mime.clone()),
     })

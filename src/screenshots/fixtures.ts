@@ -60,6 +60,7 @@ export const media = (): MediaInfo => ({
   title: "Midnight Drive",
   artist: "Neon Coast",
   playing: true,
+  spotify: true,
   coverBase64: cover(),
   coverMime: "image/png",
 });
