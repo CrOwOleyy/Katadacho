@@ -42,7 +42,7 @@ import { useLiveActivities } from "../hooks/useLiveActivities";
 import { useTimer } from "../hooks/useTimer";
 import type { GhostMood } from "../components/mascot/mood";
 import { pickMood } from "../components/mascot/pickMood";
-import { Soul } from "../components/soul/Soul";
+import { MascotActivity, Soul } from "../components/soul/Soul";
 import { MediaPill } from "../features/media/MediaPill";
 import { useLyrics } from "../hooks/useLyrics";
 import { useMedia } from "../hooks/useMedia";
@@ -116,6 +116,8 @@ export function IslandApp() {
   const [visible, setVisible] = useState(true);
   const [expanded, setExpanded] = useState(false);
   const [tab, setTab] = useState<Tab>("controls");
+  const [studio, setStudio] = useState(false);
+  const content = useRef<HTMLDivElement>(null);
   const [launcherFocus, setLauncherFocus] = useState(0);
   const pillRef = useRef<HTMLDivElement>(null);
   const pointerInside = useRef(false);
@@ -344,7 +346,10 @@ export function IslandApp() {
   };
   const size = gone ? GONE : !visible ? HIDDEN : expanded ? EXPANDED : aiQuestion ? QUESTION : guardStop ? GUARD : toast ? BANNER : idleSize;
 
-  return (
+  const timerProgress = timerVisible && timer.totalSeconds > 0
+    ? Math.max(0, Math.min(1, 1 - timer.remainingSeconds / timer.totalSeconds)) : undefined;
+
+  const island = (
     <div className="flex h-full w-full justify-center">
       <motion.div
         ref={pillRef}
@@ -376,7 +381,15 @@ export function IslandApp() {
             >
               <header className="flex shrink-0 items-center justify-between gap-2 px-4 pb-1 pt-3">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <Soul size={40} mood={mood} />
+                  <button type="button" aria-label="Customize mascot" title="Customize mascot"
+                    className="shrink-0 rounded-full hover:bg-white/5"
+                    onClick={() => {
+                      setStudio(true);
+                      setTab("settings");
+                      content.current?.scrollTo(0, 0);
+                    }}>
+                    <Soul size={40} mood={mood} />
+                  </button>
                   <nav className="island-tabs flex min-w-0 flex-1 items-center justify-between rounded-full p-1" aria-label="Sections">
                     {TABS.filter((item) => {
                       if (item.id === "activities") return hasActivities || tab === "activities";
@@ -423,7 +436,7 @@ export function IslandApp() {
                 </button>
               </header>
 
-              <div className="island-content min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-2">
+              <div ref={content} className="island-content min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-2">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
                     key={tab}
@@ -448,7 +461,7 @@ export function IslandApp() {
                       </div>
                     )}
                     {tab === "note" && <NoteTab />}
-                    {tab === "settings" && <SettingsTab />}
+                    {tab === "settings" && <SettingsTab studio={studio} onStudio={setStudio} />}
                     {tab === "launcher" && (
                       <LauncherTab focusToken={launcherFocus} onDone={() => setExpanded(false)} />
                     )}
@@ -549,4 +562,5 @@ export function IslandApp() {
       </motion.div>
     </div>
   );
+  return <MascotActivity value={{ timerProgress, dragging: !!dragging }}>{island}</MascotActivity>;
 }

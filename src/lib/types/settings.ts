@@ -66,7 +66,20 @@ export interface HotkeySettings {
   launcher: LauncherHotkey;
 }
 
+export const MASCOT_STYLES = [
+  "vanilla", "opal", "plush", "cosmos", "visor", "origami", "mochi", "aurora", "melody", "voxel",
+] as const;
+export type MascotStyle = (typeof MASCOT_STYLES)[number];
+
+export interface MascotDesign {
+  tint: string | null;
+  energy: number;
+  spring: boolean;
+}
+
 export interface MascotSettings {
+  style: MascotStyle;
+  designs: Partial<Record<MascotStyle, MascotDesign>>;
   happyOnTasks: boolean;
   focusOnFullscreen: boolean;
   watchVideos: boolean;

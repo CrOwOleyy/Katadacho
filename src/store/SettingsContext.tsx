@@ -9,7 +9,7 @@ const SAVE_DEBOUNCE_MS = 250;
 /** Valeurs utilisées le temps que Rust réponde : identiques aux défauts côté Rust. */
 export const FALLBACK: Settings = {
   appearance: CLASSIC,
-  mascot: { happyOnTasks: true, focusOnFullscreen: true, watchVideos: true, sleepAtNight: true, nightStartHour: 23, nightEndHour: 7, followCursor: true },
+  mascot: { style: "vanilla", designs: {}, happyOnTasks: true, focusOnFullscreen: true, watchVideos: true, sleepAtNight: true, nightStartHour: 23, nightEndHour: 7, followCursor: true },
   hotkeys: { launcher: "alt+space" },
   updates: { channel: "stable", autoCheck: true },
   phone: { enabled: false, maxFileMb: 2048 },
