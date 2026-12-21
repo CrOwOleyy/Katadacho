@@ -2,34 +2,41 @@
 // Run `pnpm dev`, then open /screenshots.html?scene=controls (see SCENES). `body[data-ready]` is set
 // once the scene has settled, so a headless browser knows when to take the picture.
 
-import { emit } from "@tauri-apps/api/event";
-import { mockIPC } from "@tauri-apps/api/mocks";
+import { emit, TauriEvent } from "@tauri-apps/api/event";
+import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "../styles/globals.css";
 import { IslandApp } from "../island/IslandApp";
+import { THEMES } from "../island/appearance";
 import type { LiveActivity } from "../lib/types/activities";
 import type { MediaInfo, MediaPosition } from "../lib/types/media";
 import { FALLBACK, SettingsProvider } from "../store/SettingsContext";
 import * as fixtures from "./fixtures";
 
 /** Each scene opens the island on one tab; `pill` keeps it collapsed, `mixer` scrolls Controls down. */
-const SCENES = ["pill", "activities", "activity-pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "guard", "day", "chat", "t3code", "t3code-pair", "lyrics", "settings"] as const;
+const SCENES = ["pill", "activities", "activity-pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "smart-drop", "note", "guard", "day", "chat", "t3code", "t3code-pair", "lyrics", "settings", "appearance"] as const;
 type Scene = (typeof SCENES)[number];
 
 const requested = new URLSearchParams(window.location.search).get("scene");
 const scene: Scene = SCENES.includes(requested as Scene) ? (requested as Scene) : "controls";
 
 const settings = { ...FALLBACK, mail: { address: "sam@example.com", server: "imap.example.com" }, weather: fixtures.city, calendar: { url: scene === "day" ? "https://example.com/demo.ics" : "", remind: true }, focus: { ...FALLBACK.focus, guard: scene === "guard" }, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
-// Made-up lines, so that no real song is shown nor looked up.
+const dropPath = "C:\\Users\\Sam\\Pictures\\Coast at sunset.png";
+if (scene === "appearance") settings.appearance = THEMES.Iris;
+if (scene === "smart-drop") {
+  settings.phone = { ...settings.phone, enabled: true };
+  fixtures.fileInfos[dropPath] = { isFolder: false, size: 3_720_000 };
+}
 const showActivities = scene === "activities" || scene === "activity-pill";
 if (showActivities) {
   settings.island.watchDownloads = true;
   settings.island.watchBuildsAndInstalls = true;
 }
 if (scene === "lyrics") {
+  // Made-up lines, so that no real song is shown nor looked up.
   settings.island.showLyrics = true;
   const lines = Array.from({ length: 40 }, (_, i) => `[00:${String(i * 3).padStart(2, "0")}.00] Line number ${i + 1} of a made-up song`);
   window.fetch = async () => Response.json([{ duration: fixtures.mediaPosition.durationSeconds, syncedLyrics: lines.join("\n") }]);
@@ -70,6 +77,10 @@ mockIPC(
     switch (command) {
       case "get_settings":
         return settings;
+      case "save_settings":
+        return payload.settings;
+      case "reset_settings":
+        return FALLBACK;
       case "get_media_state":
         return nowPlaying ?? fixtures.media();
       case "media_position":
@@ -113,6 +124,15 @@ mockIPC(
         return fixtures.documents[String(payload.name)] ?? null;
       case "get_file_infos":
         return (payload.paths as string[]).map((path) => fixtures.fileInfos[path] ?? null);
+      case "smart_drop": {
+        if (payload.action === "copyPaths") return null;
+        const ext = payload.action === "archive" ? "zip" : payload.action === "jpeg" ? "jpg" : "png";
+        const result = `C:\\Users\\Sam\\Downloads\\Katadacho\\Coast at sunset.${ext}`;
+        fixtures.fileInfos[result] = { isFolder: false, size: 1_872_000 };
+        return result;
+      }
+      case "phone_share_files":
+        return (payload.paths as string[]).length;
       case "search_launcher":
         return String(payload.query ?? "").trim() ? fixtures.launcherResults : [];
       case "timer_get":
@@ -164,11 +184,20 @@ const TAB_LABELS: Partial<Record<Scene, string>> = {
   "t3code-pair": "T3 Code",
   note: "Note",
   settings: "Settings",
+  appearance: "Settings",
 };
 
 async function play() {
   await wait(800);
-  if (showActivities) {
+  if (scene === "smart-drop") {
+    await emit(TauriEvent.DRAG_ENTER, { paths: [dropPath], position: { x: 450, y: 12 } });
+    await wait(900);
+    const tile = document.querySelector("[data-drop=archive]")?.getBoundingClientRect();
+    if (tile) {
+      const position = { x: (tile.left + tile.width / 2) * devicePixelRatio, y: (tile.top + tile.height / 2) * devicePixelRatio };
+      await emit(TauriEvent.DRAG_OVER, { position });
+    }
+  } else if (showActivities) {
     await emit<LiveActivity[]>("live-activities", [
       { id: 1, kind: "receive", tool: null, bytes: 335544320, total: 524288000, elapsedSeconds: 23 },
       { id: 2, kind: "download", tool: null, bytes: 60712550, total: null, elapsedSeconds: 12 },
@@ -202,6 +231,7 @@ async function play() {
 }
 
 async function start() {
+  if (scene === "smart-drop") mockWindows("island");
   nowPlaying = await loadNowPlaying();
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>

@@ -1,14 +1,17 @@
 import { open } from "@tauri-apps/plugin-dialog";
-import { File, FilePlus, Folder, FolderOpen, Inbox, Smartphone, X } from "lucide-react";
+import { File, FilePlus, Folder, FolderOpen, Inbox, Smartphone, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BentoCard } from "../../components/ui/BentoCard";
 import { useAppIcon } from "../../hooks/useAppIcon";
+import type { DragPreview } from "../../hooks/useFileDrop";
 import type { FileTray } from "../../hooks/useFileTray";
+import type { SmartDrop } from "../../hooks/useSmartDrop";
 import { ipc } from "../../lib/ipc";
 import type { FileInfo } from "../../lib/types/files";
 import { useSettings } from "../../store/SettingsContext";
 import { formatSize } from "../settings/phoneFormat";
 import { fileName } from "./tray";
+import { SmartDropPanel } from "./SmartDropPanel";
 
 /** A transparent pixel, dragged when the file has no icon. */
 const NO_ICON = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
@@ -19,11 +22,12 @@ interface RowProps {
   /** Undefined while loading, null when the file is gone. */
   info: FileInfo | null | undefined;
   onSend: (() => void) | null;
+  onActions: (() => void) | null;
   onRemove: () => void;
   run: (action: () => Promise<unknown>) => void;
 }
 
-function FileRow({ path, info, onSend, onRemove, run }: RowProps) {
+function FileRow({ path, info, onSend, onActions, onRemove, run }: RowProps) {
   const icon = useAppIcon(path);
   const name = fileName(path);
   const gone = info === null;
@@ -56,6 +60,11 @@ function FileRow({ path, info, onSend, onRemove, run }: RowProps) {
           {gone ? "Moved or deleted" : info && !info.isFolder ? formatSize(info.size) : ""}
         </span>
       </button>
+      {onActions && !gone && (
+        <button type="button" aria-label={`Smart Drop actions for ${name}`} title="Smart Drop actions" onClick={onActions} className={iconButton}>
+          <Sparkles size={14} />
+        </button>
+      )}
       {onSend && !gone && !info?.isFolder && (
         <button type="button" aria-label={`Send ${name} to the phone`} title="Send to the phone" onClick={onSend} className={iconButton}>
           <Smartphone size={13} />
@@ -75,16 +84,22 @@ function FileRow({ path, info, onSend, onRemove, run }: RowProps) {
 
 interface FilesTabProps {
   tray: FileTray;
-  /** True while files are dragged over the island. */
-  dragging: boolean;
+  dragging: DragPreview | null;
+  smartDrop: SmartDrop;
 }
 
 /** Files kept aside: dropped here, then opened, dragged out or sent to the phone later. */
-export function FilesTab({ tray, dragging }: FilesTabProps) {
+export function FilesTab({ tray, dragging, smartDrop }: FilesTabProps) {
   const { settings } = useSettings();
   const [infos, setInfos] = useState<Record<string, FileInfo | null>>({});
   const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const { paths } = tray;
+  const { status } = smartDrop;
+
+  useEffect(() => {
+    if (dragging) setSelected(null);
+  }, [dragging]);
 
   useEffect(() => {
     let active = true;
@@ -102,30 +117,33 @@ export function FilesTab({ tray, dragging }: FilesTabProps) {
     action().catch((reason: unknown) => setError(String(reason)));
   };
 
-  if (dragging) {
-    const zone =
-      "flex min-h-72 flex-1 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[color:var(--accent-color)] bg-[color:var(--accent-color)]/10 text-sm font-medium";
+  if (dragging || selected) {
     return (
-      <div className="flex gap-3">
-        <div data-drop="tray" className={zone}>
-          <Inbox size={28} className="text-[color:var(--accent-color)]" />
-          Keep in the tray
-        </div>
-        {settings.phone.enabled && (
-          <div data-drop="phone" className={zone}>
-            <Smartphone size={28} className="text-[color:var(--accent-color)]" />
-            Send to the phone
-          </div>
-        )}
-      </div>
+      <SmartDropPanel
+        drag={dragging}
+        selected={selected}
+        phone={settings.phone.enabled}
+        smartDrop={smartDrop}
+        close={() => setSelected(null)}
+      />
     );
   }
 
   return (
     <BentoCard title="Files" icon={<Inbox size={14} />}>
+      {status && (
+        <div role={status.kind === "error" ? "alert" : "status"} className={`flex items-center justify-between gap-3 rounded-xl bg-white/5 px-3 py-2 text-xs ${
+          status.kind === "error" ? "text-red-300" : status.kind === "done" ? "text-teal-300" : "text-accent"
+        }`}>
+          {status.message}
+          {status.kind !== "working" && (
+            <button type="button" aria-label="Dismiss Smart Drop message" className={iconButton} onClick={smartDrop.dismiss}><X size={14} /></button>
+          )}
+        </div>
+      )}
       {paths.length === 0 ? (
         <p className="py-10 text-center text-xs text-white/50">
-          Drop files on the island to keep them at hand. Drag them out again when you need them.
+          Drag files over the island to see Smart Drop actions, or drop them here to keep them at hand.
         </p>
       ) : (
         <ul className="flex flex-col gap-1" aria-label="Files in the tray">
@@ -134,6 +152,7 @@ export function FilesTab({ tray, dragging }: FilesTabProps) {
               key={path}
               path={path}
               info={infos[path]}
+              onActions={smartDrop.busy ? null : () => setSelected(path)}
               onSend={settings.phone.enabled ? () => run(() => ipc.phoneShareFiles([path])) : null}
               onRemove={() => tray.remove(path)}
               run={run}

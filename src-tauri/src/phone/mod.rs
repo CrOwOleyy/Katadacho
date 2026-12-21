@@ -4,7 +4,7 @@
 mod code;
 mod devices;
 mod discovery;
-mod files;
+pub(crate) mod files;
 mod identity;
 mod limiter;
 mod outbox;

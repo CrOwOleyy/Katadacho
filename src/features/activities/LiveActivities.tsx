@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowUpFromLine, Download, Hammer, PackageOpen, Pin, RefreshCw, Radio } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Download, FileArchive, Hammer, Image, PackageOpen, Pin, RefreshCw, Radio } from "lucide-react";
 import { motion } from "motion/react";
 import { BentoCard } from "../../components/ui/BentoCard";
 import { useMotionConfig } from "../../hooks/useMotion";
@@ -8,6 +8,8 @@ import { formatClock } from "../timer/format";
 import { indicator, progressPercent } from "./progress";
 
 const kinds = {
+  archive: { icon: FileArchive, color: "#fcd34d", short: "Compress", label: "Compressing files" },
+  convert: { icon: Image, color: "#c4b5fd", short: "Convert", label: "Converting images" },
   receive: { icon: ArrowDownToLine, color: "#5eead4", short: "From phone", label: "Receiving from phone" },
   send: { icon: ArrowUpFromLine, color: "#7dd3fc", short: "To phone", label: "Sending to phone" },
   update: { icon: RefreshCw, color: "#a5b4fc", short: "Update", label: "Downloading Katadacho update" },

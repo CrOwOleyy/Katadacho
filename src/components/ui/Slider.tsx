@@ -6,6 +6,7 @@ interface SliderProps {
   max?: number;
   step?: number;
   label: string;
+  live?: boolean;
   onCommit: (value: number) => void;
 }
 
@@ -13,7 +14,7 @@ interface SliderProps {
  * Curseur fluide : l'affichage suit le doigt immédiatement, mais la commande
  * système n'est envoyée qu'après une courte pause, pour ne pas saturer le matériel.
  */
-export function Slider({ value, min = 0, max = 100, step = 1, label, onCommit }: SliderProps) {
+export function Slider({ value, min = 0, max = 100, step = 1, label, live = false, onCommit }: SliderProps) {
   const [local, setLocal] = useState(value);
   const [dragging, setDragging] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -27,6 +28,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, label, onCommit }:
   const handleChange = (next: number) => {
     setLocal(next);
     window.clearTimeout(timer.current);
+    if (live) return onCommit(next);
     timer.current = window.setTimeout(() => onCommit(next), 80);
   };
 
