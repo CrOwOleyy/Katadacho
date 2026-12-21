@@ -1,6 +1,5 @@
-import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
-import { ipc } from "../../lib/ipc";
+import { subscribeLevels } from "../../lib/audioLevels";
 
 interface WaveformProps {
   /** Vrai tant qu'un son est en lecture : démarre le flux de niveaux côté Rust. */
@@ -51,28 +50,12 @@ export function Waveform({ active, width = 72, height = 22 }: WaveformProps) {
     draw();
     if (!active) return;
 
-    let unlisten: (() => void) | undefined;
-    let alive = true;
-
-    listen<number>("audio-level", (event) => {
-      reference = Math.max(reference * REFERENCE_DECAY, event.payload, MIN_REFERENCE_PEAK);
-      levels.push(Math.min(1, event.payload / reference));
+    return subscribeLevels((level) => {
+      reference = Math.max(reference * REFERENCE_DECAY, level, MIN_REFERENCE_PEAK);
+      levels.push(Math.min(1, level / reference));
       levels.shift();
       draw();
-    })
-      .then((fn) => {
-        if (alive) unlisten = fn;
-        else fn();
-      })
-      .catch((reason: unknown) => console.error("audio-level listener failed", reason));
-
-    ipc.startAudioLevels().catch((reason: unknown) => console.error("start_audio_levels failed", reason));
-
-    return () => {
-      alive = false;
-      unlisten?.();
-      ipc.stopAudioLevels().catch((reason: unknown) => console.error("stop_audio_levels failed", reason));
-    };
+    });
   }, [active, width, height]);
 
   return <canvas ref={canvasRef} style={{ width, height }} aria-hidden="true" />;
