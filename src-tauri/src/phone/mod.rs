@@ -78,7 +78,7 @@ fn now_ms() -> i64 {
 }
 
 fn pc_name() -> String {
-    sysinfo::System::host_name().unwrap_or_else(|| "My PC".to_string())
+    sysinfo::System::host_name().unwrap_or_else(|_| "My PC".to_string())
 }
 
 /// Shows a short notice in the island.

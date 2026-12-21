@@ -35,10 +35,10 @@ pub fn rank_addresses(addresses: Vec<Ipv4Addr>) -> Vec<Ipv4Addr> {
 
 /// The IPv4 addresses of this PC on real networks.
 pub fn local_addresses() -> Vec<Ipv4Addr> {
-    let networks = sysinfo::Networks::new_with_refreshed_list();
+    let Ok(networks) = sysinfo::Networks::new_with_refreshed_list() else { return Vec::new() };
     let mut found = Vec::new();
     for (name, data) in &networks {
-        if is_virtual_interface(name) {
+        if is_virtual_interface(&name.to_string_lossy()) {
             continue;
         }
         for network in data.ip_networks() {
