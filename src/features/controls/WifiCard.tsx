@@ -1,4 +1,4 @@
-import { Wifi } from "lucide-react";
+import { Wifi, Signal } from "lucide-react";
 import { BentoCard } from "../../components/ui/BentoCard";
 import { Toggle } from "../../components/ui/Toggle";
 import type { NetworkBluetoothState } from "../../lib/types/controls";
@@ -13,27 +13,21 @@ export function WifiCard({ state, onToggle }: WifiCardProps) {
 
   return (
     <BentoCard title="Wi-Fi" icon={<Wifi size={14} />} className="col-span-2">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <span className="truncate text-sm font-medium">
           {connected ? state.wifiSsid : state.wifiEnabled === false ? "Off" : "Not connected"}
         </span>
+        {connected && state.wifiSignal !== null && (
+          <span className="ml-auto flex items-center gap-1 text-[11px] tabular-nums text-white/65">
+            <Signal size={13} />{state.wifiSignal}%
+          </span>
+        )}
         <Toggle
           checked={state.wifiEnabled}
           label="Turn Wi-Fi on"
           onChange={onToggle}
         />
       </div>
-      {connected && state.wifiSignal !== null && (
-        <div className="flex items-center gap-2">
-          <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-[color:var(--accent-color)] transition-[width] duration-300"
-              style={{ width: `${state.wifiSignal}%` }}
-            />
-          </div>
-          <span className="font-mono text-xs text-white/60">{state.wifiSignal}%</span>
-        </div>
-      )}
     </BentoCard>
   );
 }

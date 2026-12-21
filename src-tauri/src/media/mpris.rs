@@ -229,6 +229,7 @@ fn media_info(snapshot: &Snapshot, cache: &mut Option<CoverCache>) -> MediaInfo 
         title: snapshot.title.clone(),
         artist: snapshot.artist.clone(),
         playing: snapshot.playing(),
+        spotify: super::is_spotify(&snapshot.bus_name),
         cover_base64: cover.map(|(_, bytes)| STANDARD.encode(bytes)),
         cover_mime: cover.map(|(mime, _)| mime.clone()),
     }

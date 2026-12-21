@@ -28,7 +28,7 @@ export const FALLBACK: Settings = {
   },
   animations: { enabled: true, speed: 1, openDelayMs: 300, closeDelayMs: 450, tabTransitionMs: 140 },
   island: {
-    autoHideSeconds: 15, showMediaInPill: true, hideInFullscreen: true, showLyrics: false,
+    autoHideSeconds: 15, showMediaInPill: true, hideInFullscreen: true, showLyrics: false, lyricsSpotifyOnly: false,
     liveActivities: true, watchDownloads: false, watchBuildsAndInstalls: false,
   },
   timer: {

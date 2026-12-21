@@ -21,6 +21,7 @@ export interface IslandSettings {
   showMediaInPill: boolean;
   hideInFullscreen: boolean;
   showLyrics: boolean;
+  lyricsSpotifyOnly: boolean;
   liveActivities: boolean;
   watchDownloads: boolean;
   watchBuildsAndInstalls: boolean;

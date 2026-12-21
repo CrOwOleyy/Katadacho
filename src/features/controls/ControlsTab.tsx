@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import type { GhostMood } from "../../components/mascot/mood";
+import type { LyricsState } from "../../hooks/useLyrics";
+import type { MediaInfo } from "../../lib/types/media";
 import { ipc } from "../../lib/ipc";
 import type { AppVolume, AudioState, NetworkBluetoothState } from "../../lib/types/controls";
 import { BluetoothCard } from "./BluetoothCard";
 import { BrightnessCard } from "./BrightnessCard";
-import { MascotCard } from "./MascotCard";
 import { MediaCard } from "./MediaCard";
 import { MixerCard } from "./MixerCard";
 import { VolumeCard } from "./VolumeCard";
@@ -20,7 +21,13 @@ const cache: {
   apps: AppVolume[] | null;
 } = { audio: null, network: null, brightness: null, apps: null };
 
-export function ControlsTab({ mood }: { mood: GhostMood }) {
+interface ControlsProps {
+  mood: GhostMood;
+  media: MediaInfo | null;
+  lyrics: LyricsState;
+}
+
+export function ControlsTab({ mood, media, lyrics }: ControlsProps) {
   const [audio, setAudio] = useState<AudioState | null>(cache.audio);
   const [network, setNetwork] = useState<NetworkBluetoothState | null>(cache.network);
   const [brightness, setBrightness] = useState<number | null>(cache.brightness);
@@ -74,33 +81,28 @@ export function ControlsTab({ mood }: { mood: GhostMood }) {
     [refresh],
   );
 
-  if (!audio || !network) {
-    return <p className="text-sm text-white/50">Loading system controls…</p>;
-  }
-
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-6 gap-3">
-        <MediaCard />
-        <MascotCard mood={mood} />
-        <WifiCard
-          state={network}
-          onToggle={(enable) => void run(() => ipc.toggleWifi(enable))}
-        />
-        <BluetoothCard
-          state={network}
-          onToggle={(enable) => void run(() => ipc.toggleBluetooth(enable))}
-        />
+      <div className="grid grid-cols-6 gap-2.5">
+        <MediaCard media={media} lyrics={lyrics} mood={mood} />
+        {network && (
+          <>
+            <WifiCard state={network} onToggle={(enable) => void run(() => ipc.toggleWifi(enable))} />
+            <BluetoothCard state={network} onToggle={(enable) => void run(() => ipc.toggleBluetooth(enable))} />
+          </>
+        )}
         <BrightnessCard
           level={brightness}
           onCommit={(level) => void run(() => ipc.setBrightness(level))}
         />
-        <VolumeCard
-          state={audio}
-          onVolume={(level) => void run(() => ipc.setMasterVolume(level))}
-          onToggleMute={() => void run(() => ipc.toggleMute())}
-          onSelectDevice={(id) => void run(() => ipc.setDefaultAudioDevice(id))}
-        />
+        {audio && (
+          <VolumeCard
+            state={audio}
+            onVolume={(level) => void run(() => ipc.setMasterVolume(level))}
+            onToggleMute={() => void run(() => ipc.toggleMute())}
+            onSelectDevice={(id) => void run(() => ipc.setDefaultAudioDevice(id))}
+          />
+        )}
         {apps && (
           <MixerCard
             apps={apps}

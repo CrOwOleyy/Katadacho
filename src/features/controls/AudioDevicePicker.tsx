@@ -9,7 +9,7 @@ interface AudioDevicePickerProps {
 
 export function AudioDevicePicker({ devices, activeId, onSelect }: AudioDevicePickerProps) {
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       <select
         aria-label="Audio output device"
         value={activeId ?? ""}

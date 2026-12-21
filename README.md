@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/pill.png" alt="The collapsed island showing the mascot, album art, a live waveform and the time" width="420" />
+  <img src="docs/images/pill.png" alt="The collapsed island with Spotify track details, a live waveform and the time" width="420" />
 </p>
 
 <p align="center">
@@ -52,6 +52,25 @@ with a row of tabs. Transparent areas let clicks through to the windows below, s
 
 Volume and output device, brightness (laptop panels and external monitors over DDC/CI), Wi-Fi and
 Bluetooth, and media playback with album art, seek bar and play, pause, next and previous.
+The player picks up colors from the cover. The closed pill shows the title and artist for Spotify Desktop.
+
+#### Live lyrics
+
+Play a song and choose **Controls → Lyrics → Spotify only**. Choose **All players** instead for a browser
+or another desktop player. The player highlights the current line. Click a line to jump to that point
+if the player supports seeking. Click **Lyrics** again to turn lookups off.
+
+With **Media in the pill** enabled, the current line stays visible during playback, even past the
+auto-hide delay. Game mode and notifications still take priority. You can change both lyric settings
+under **Settings → Island**.
+
+Lyrics are off by default. Katadacho uses the active system media session and looks up the title and
+artist on LRCLIB. The service has its own catalog, so a song with lyrics in Spotify may have no timed
+match here. In that case the pill keeps showing the track details.
+
+<p align="center">
+  <img src="docs/images/player.png" alt="The Spotify player with a highlighted lyric between the previous and next lines" width="760" />
+</p>
 
 The **mixer** sets the volume of each app on its own, with the app's real name and icon. Apps that open
 several audio streams (a browser, a voice chat) get a single slider.
@@ -358,8 +377,8 @@ on Linux: a SQLite database (clipboard history and settings), copied images, and
 - **Network calls:** the speed test contacts `speed.cloudflare.com` when you run it. On Linux, when a
   player publishes its album art as a web address (Spotify does), the cover is downloaded from there.
   The update check downloads a small file from GitHub (it can be turned off in Settings). These only
-  happen once you set them up: the weather sends the city to `open-meteo.com`, lyrics send the title and artist of
-  the song to `lrclib.net`, the calendar and the mail count contact your own provider, and the chat goes through
+  happen once you set them up: the weather sends the city to `open-meteo.com`, lyrics send only the title and artist from selected players
+  to `lrclib.net`, the calendar and the mail count contact your own provider, and the chat goes through
   Claude Code to Anthropic. Nothing else leaves your machine.
 
 ## Architecture
@@ -429,7 +448,7 @@ surface, and `mixer-smoke-test.sh` drives the mixer against a real PipeWire serv
 
 The README images come from `screenshots.html`: run `pnpm dev`, then open
 `http://localhost:1420/screenshots.html?scene=controls` (scenes: `pill`, `activity-pill`, `activities`, `controls`, `mixer`, `dashboard`,
-`clipboard`, `launcher`, `timer`, `files`, `smart-drop`, `note`, `guard`, `day`, `chat`, `t3code`, `t3code-pair`, `lyrics`, `settings`, `appearance`). The page renders the real interface with fictional data.
+`clipboard`, `launcher`, `timer`, `files`, `smart-drop`, `note`, `guard`, `day`, `chat`, `t3code`, `t3code-pair`, `lyrics`, `player`, `settings`, `appearance`). The page renders the real interface with fictional data.
 
 ## Known limitations
 

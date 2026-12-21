@@ -101,10 +101,10 @@ export function AppearanceCard() {
   const adjusted = colors.accent !== look.accent.toLowerCase() || colors.surface !== look.surface.toLowerCase();
 
   return (
-    <section aria-label="Appearance" className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+    <section aria-label="Appearance" className="bento rounded-[18px] p-4">
       <header className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-white/60">
-          <Palette size={15} className="text-accent" /> Appearance
+        <h2 className="flex items-center gap-2 text-[13px] font-semibold tracking-[-0.015em] text-white/90">
+          <span className="card-icon"><Palette size={15} /></span> Appearance
         </h2>
         <button
           type="button"

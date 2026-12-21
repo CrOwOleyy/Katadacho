@@ -10,24 +10,24 @@ import { Waveform } from "./Waveform";
 interface MediaPillProps {
   media: MediaInfo | null;
   time: string;
-  /** Puce du minuteur, affichée avant l'heure quand un minuteur est actif. */
+  /** Status chips for activities, agents and timers. */
   timerChip?: ReactNode;
   mood?: GhostMood;
   /** Lyrics of the song, shown while it plays. */
   lyrics?: LyricLine[] | null;
 }
 
-/** Contenu de la pilule repliée : Soul, pochette et onde sonore du média en cours, puis l'heure. */
 export function MediaPill({ media, time, timerChip, mood = "idle", lyrics = null }: MediaPillProps) {
   const label = media ? [media.title, media.artist].filter(Boolean).join(" · ") : undefined;
 
   return (
-    <div className="flex h-full w-full items-center justify-between gap-2 px-3" title={label}>
+    <div className="relative flex h-full w-full items-center justify-between gap-2.5 px-3" title={label}
+      data-spotify={media?.spotify || undefined}>
       <Soul mood={mood} />
 
       {media && (
         <>
-          <div className="flex h-[26px] w-[26px] shrink-0 items-center justify-center overflow-hidden rounded-md bg-white/10">
+          <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white/10 shadow-md ring-1 ring-white/15">
             {media.coverBase64 ? (
               <img
                 src={`data:${media.coverMime ?? "image/jpeg"};base64,${media.coverBase64}`}
@@ -38,13 +38,18 @@ export function MediaPill({ media, time, timerChip, mood = "idle", lyrics = null
               <Music size={14} className="text-white/60" />
             )}
           </div>
-          <Waveform active={media.playing} />
-          {lyrics && <CurrentLyric lines={lyrics} />}
+          {lyrics ? <CurrentLyric media={media} lines={lyrics} /> : media.spotify && (
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate text-[12px] font-semibold">{media.title || "Spotify"}</p>
+              <p className="truncate text-[11px] text-white/60">{media.artist}</p>
+            </div>
+          )}
+          <Waveform active={media.playing} width={lyrics ? 32 : media.spotify ? 46 : 72} />
         </>
       )}
 
       {timerChip}
-      <span className="font-mono text-xs text-white/70">{time}</span>
+      <span className="shrink-0 text-[13px] font-semibold tabular-nums text-white/85">{time}</span>
     </div>
   );
 }

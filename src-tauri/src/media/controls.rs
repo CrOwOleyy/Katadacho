@@ -39,8 +39,31 @@ pub async fn media_position() -> Result<Option<MediaPosition>, String> {
     imp::position().await
 }
 
+/// A Windows session can repeat the last reported position for the entire track.
+#[cfg(any(windows, test))]
+fn timeline_seconds(offset: f64, duration: f64, age: f64, rate: f64) -> f64 {
+    let position = offset.max(0.0);
+    if duration <= 0.0 {
+        return position;
+    }
+    // Some players omit the timestamp or leave it at the Windows epoch.
+    let elapsed = if (0.0..=duration).contains(&age) { age * rate } else { 0.0 };
+    (position + elapsed).clamp(0.0, duration)
+}
+
+#[test]
+fn timeline_accounts_for_sparse_updates_without_moving_a_paused_track() {
+    assert_eq!(timeline_seconds(12.5, 120.0, 3.25, 1.0), 15.75);
+    assert_eq!(timeline_seconds(12.5, 120.0, 3.25, 0.0), 12.5);
+    assert_eq!(timeline_seconds(119.0, 120.0, 2.0, 1.0), 120.0);
+    assert_eq!(timeline_seconds(12.0, 120.0, -0.5, 1.0), 12.0);
+    assert_eq!(timeline_seconds(12.0, 120.0, 1e10, 1.0), 12.0);
+    assert_eq!(timeline_seconds(0.0, 0.0, 4.0, 1.0), 0.0);
+}
+
 #[cfg(windows)]
 mod imp {
+    use std::time::{SystemTime, UNIX_EPOCH};
     use windows::Media::Control::{
         GlobalSystemMediaTransportControlsSession, GlobalSystemMediaTransportControlsSessionManager,
         GlobalSystemMediaTransportControlsSessionPlaybackStatus,
@@ -51,6 +74,7 @@ mod imp {
 
     /// Un TimeSpan Windows compte des intervalles de 100 nanosecondes.
     const TICKS_PER_SECOND: f64 = 10_000_000.0;
+    const WINDOWS_TO_UNIX_SECONDS: f64 = 11_644_473_600.0;
 
     /// Exécute `action` sur la session en cours, sur un thread bloquant avec COM initialisé.
     async fn with_session<T, F>(action: F) -> Result<T, String>
@@ -133,16 +157,26 @@ mod imp {
             let start = timeline.StartTime().map(|t| t.Duration).unwrap_or(0);
             let end = timeline.EndTime().map(|t| t.Duration).unwrap_or(0);
 
-            let playing = session
-                .GetPlaybackInfo()
-                .and_then(|info| info.PlaybackStatus())
+            let playback = session.GetPlaybackInfo().map_err(|e| e.to_string())?;
+            let playing = playback
+                .PlaybackStatus()
                 .map(|status| status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing)
                 .unwrap_or(false);
 
-            let duration = end - start;
+            let age = timeline.LastUpdatedTime().ok().and_then(|time| {
+                let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs_f64();
+                Some(now + WINDOWS_TO_UNIX_SECONDS - time.UniversalTime as f64 / TICKS_PER_SECOND)
+            });
+            let rate = if playing {
+                playback.PlaybackRate().and_then(|rate| rate.Value()).unwrap_or(1.0)
+            } else {
+                0.0
+            };
+            let duration = end.saturating_sub(start) as f64 / TICKS_PER_SECOND;
+            let offset = position.saturating_sub(start) as f64 / TICKS_PER_SECOND;
             Ok(MediaPosition {
-                position_seconds: ((position - start).max(0)) as f64 / TICKS_PER_SECOND,
-                duration_seconds: (duration > 0).then(|| duration as f64 / TICKS_PER_SECOND),
+                position_seconds: super::timeline_seconds(offset, duration, age.unwrap_or_default(), rate),
+                duration_seconds: (duration > 0.0).then_some(duration),
                 playing,
             })
         })

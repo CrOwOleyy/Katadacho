@@ -77,6 +77,9 @@ export function islandStyle(look: AppearanceSettings, expanded: boolean, visible
     "--island-blur": `${blur}px`,
     "--island-light": `rgba(${channel}, ${blur / 120})`,
     borderRadius: visible ? corners(look.shape, expanded) : "9999px",
+    backgroundImage: visible
+      ? `radial-gradient(ellipse at 12% 0%, rgba(${channel}, 0.095), transparent 68%), linear-gradient(165deg, #ffffff08, transparent 56%)`
+      : undefined,
     backgroundColor: visible ? `rgba(${rgb(surface).join(", ")}, ${look.opacity / 100})` : `rgba(${channel}, 0.5)`,
     borderColor: glow ? `rgba(${channel}, ${0.18 + glow * 0.82})` : "rgba(255, 255, 255, 0.1)",
     boxShadow: glow
