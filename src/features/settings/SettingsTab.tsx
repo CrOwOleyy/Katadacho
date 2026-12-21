@@ -1,4 +1,4 @@
-import { Bell, Gauge, Ghost as GhostIcon, Lock, PanelTop, Radio, RotateCcw, Timer } from "lucide-react";
+import { Bell, Gauge, Ghost as GhostIcon, Lock, Palette, PanelTop, Radio, RotateCcw, Timer } from "lucide-react";
 import { BentoCard } from "../../components/ui/BentoCard";
 import { Toggle } from "../../components/ui/Toggle";
 import { useSettings } from "../../store/SettingsContext";
@@ -7,6 +7,7 @@ import { AppearanceCard } from "./AppearanceCard";
 import { BlockedApps } from "./BlockedApps";
 import { ClaudeBridgeSetting } from "./ClaudeBridgeSetting";
 import { FocusGuardSetting } from "./FocusGuardSetting";
+import { MascotStudio } from "./MascotStudio";
 import { HotkeySetting } from "./HotkeySetting";
 import { NotificationAccess } from "./NotificationAccess";
 import { NotificationRules } from "./NotificationRules";
@@ -19,13 +20,28 @@ const ms = (value: number) => `${value} ms`;
 const minutes = (value: number) => `${value} min`;
 const seconds = (value: number) => (value === 0 ? "Never" : `${value} s`);
 
-export function SettingsTab() {
+interface SettingsTabProps {
+  studio: boolean;
+  onStudio: (open: boolean) => void;
+}
+
+export function SettingsTab({ studio, onStudio }: SettingsTabProps) {
   const { settings, update, reset, error } = useSettings();
   const { animations, island, timer, notifications } = settings;
 
   return (
     <div className="flex flex-col gap-3">
-      <AppearanceCard />
+      <div role="group" aria-label="Personalization" className="flex items-center gap-1 self-start rounded-xl bg-white/5 p-1">
+        <button type="button" onClick={() => onStudio(false)} aria-pressed={!studio}
+          className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs text-white/65 aria-pressed:bg-white/10 aria-pressed:text-white">
+          <Palette size={14} /> Appearance
+        </button>
+        <button type="button" onClick={() => onStudio(true)} aria-pressed={studio}
+          className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs text-white/65 aria-pressed:bg-white/10 aria-pressed:text-white">
+          <GhostIcon size={14} /> Mascot
+        </button>
+      </div>
+      {studio ? <MascotStudio /> : <AppearanceCard />}
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-3">
           <BentoCard title="Animations" icon={<Gauge size={14} />}>
@@ -151,7 +167,7 @@ export function SettingsTab() {
 
           <ClaudeBridgeSetting />
 
-          <BentoCard title="Mascot" icon={<GhostIcon size={14} />}>
+          <BentoCard title="Mascot reactions" icon={<GhostIcon size={14} />}>
             <SettingRow label="Happy after a task" description="After a successful speed test or RAM clean.">
               <Toggle
                 label="Happy after a task"

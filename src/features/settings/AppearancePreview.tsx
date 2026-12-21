@@ -1,7 +1,7 @@
 import { Maximize2, Minimize2, Pause, SkipBack, SkipForward } from "lucide-react";
 import { motion } from "motion/react";
 import { useId, useState } from "react";
-import { Ghost } from "../../components/mascot/Ghost";
+import { Soul } from "../../components/soul/Soul";
 import { useMotionConfig } from "../../hooks/useMotion";
 import { islandStyle } from "../../island/appearance";
 import { useSettings } from "../../store/SettingsContext";
@@ -68,7 +68,7 @@ export function AppearancePreview() {
         className="relative flex flex-col overflow-hidden border shadow-2xl"
       >
         <span className="flex h-[34px] shrink-0 items-center justify-between px-3">
-          <Ghost size={28} animated={false} />
+          <Soul size={28} still />
           <span className="flex h-4 items-center gap-[3px]">
             {[4, 9, 14, 6, 12, 16, 8, 5, 11, 6].map((h, i) => (
               <span key={i} style={{ height: h, background: "var(--waveform-color)" }} className="w-0.5 rounded-full" />

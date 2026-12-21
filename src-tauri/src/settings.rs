@@ -2,6 +2,7 @@
 //! Chaque groupe a des valeurs par défaut : ajouter un champ plus tard n'invalide pas
 //! les réglages déjà enregistrés.
 
+use std::collections::BTreeMap;
 use std::sync::RwLock;
 
 use rusqlite::{params, OptionalExtension};
@@ -84,16 +85,16 @@ impl Default for AppearanceSettings {
     }
 }
 
+fn valid_color(color: &str) -> bool {
+    color.len() == 7 && color.starts_with('#') && color.bytes().skip(1).all(|c| c.is_ascii_hexdigit())
+}
+
 impl AppearanceSettings {
     fn sanitize(&mut self) {
-        // Values are used in CSS variables. Accept only the six-digit format from the color picker.
-        fn valid(color: &str) -> bool {
-            color.len() == 7 && color.starts_with('#') && color.bytes().skip(1).all(|c| c.is_ascii_hexdigit())
-        }
-        if !valid(&self.accent) {
+        if !valid_color(&self.accent) {
             self.accent = Self::default().accent;
         }
-        if !valid(&self.surface) {
+        if !valid_color(&self.surface) {
             self.surface = Self::default().surface;
         }
         self.opacity = self.opacity.clamp(60, 100);
@@ -265,9 +266,29 @@ impl Default for HotkeySettings {
     }
 }
 
+const MASCOTS: [&str; 10] = [
+    "vanilla", "opal", "plush", "cosmos", "visor", "origami", "mochi", "aurora", "melody", "voxel",
+];
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MascotDesign {
+    pub tint: Option<String>,
+    pub energy: u32,
+    pub spring: bool,
+}
+
+impl Default for MascotDesign {
+    fn default() -> Self {
+        Self { tint: None, energy: 100, spring: true }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MascotSettings {
+    pub style: String,
+    pub designs: BTreeMap<String, MascotDesign>,
     /// Le fantôme se réjouit après une tâche réussie (speedtest, nettoyage de la RAM…).
     pub happy_on_tasks: bool,
     /// Le fantôme se concentre quand une application passe en plein écran.
@@ -287,6 +308,8 @@ pub struct MascotSettings {
 impl Default for MascotSettings {
     fn default() -> Self {
         Self {
+            style: MASCOTS[0].into(),
+            designs: BTreeMap::new(),
             happy_on_tasks: true,
             focus_on_fullscreen: true,
             watch_videos: true,
@@ -467,6 +490,14 @@ impl Settings {
 
         self.clipboard.secret_ttl_minutes = self.clipboard.secret_ttl_minutes.clamp(1, 1440);
 
+        if !MASCOTS.contains(&self.mascot.style.as_str()) {
+            self.mascot.style = MASCOTS[0].into();
+        }
+        self.mascot.designs.retain(|name, design| {
+            design.tint = design.tint.take().filter(|color| valid_color(color));
+            design.energy = design.energy.min(150);
+            MASCOTS.contains(&name.as_str())
+        });
         self.mascot.night_start_hour = self.mascot.night_start_hour.min(23);
         self.mascot.night_end_hour = self.mascot.night_end_hour.min(23);
 
@@ -577,6 +608,31 @@ mod tests {
         assert!(settings.island.live_activities);
         assert!(!settings.island.watch_downloads);
         assert!(!settings.island.watch_builds_and_installs);
+    }
+
+    #[test]
+    fn mascot_designs_survive_reload_and_reject_unknown_styles() {
+        let json = r##"{"mascot":{"style":"opal","designs":{"opal":{"tint":"#88bbff","energy":65,"spring":false},
+            "cosmos":{"tint":"invalid","energy":555},"unknown":{}},"followCursor":false}}"##;
+        let settings = serde_json::from_str::<Settings>(json).unwrap().sanitized();
+        let saved = serde_json::to_string(&settings).unwrap();
+        let mut reloaded = serde_json::from_str::<Settings>(&saved).unwrap();
+        let mascot = &reloaded.mascot;
+        assert_eq!(mascot.style, "opal");
+        assert!(!mascot.follow_cursor);
+        assert_eq!(mascot.designs.len(), 2);
+        assert_eq!(mascot.designs["opal"].tint.as_deref(), Some("#88bbff"));
+        assert_eq!(mascot.designs["opal"].energy, 65);
+        assert!(!mascot.designs["opal"].spring);
+        assert!(mascot.designs["cosmos"].tint.is_none());
+        assert_eq!(mascot.designs["cosmos"].energy, 150);
+        assert!(mascot.designs["cosmos"].spring);
+        reloaded.mascot.style = "unknown".into();
+        assert_eq!(reloaded.sanitized().mascot.style, "vanilla");
+        let old = serde_json::from_str::<MascotSettings>(r#"{"followCursor":false}"#).unwrap();
+        assert_eq!(old.style, "vanilla");
+        assert!(old.designs.is_empty());
+        assert!(!old.follow_cursor);
     }
 
     #[test]
