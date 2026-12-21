@@ -214,12 +214,19 @@ to expand and collapse a miniature island. Changes also apply to the real island
 
 ## The mascot
 
-A small ghost sits in the pill and reacts to what you are doing: it listens to music with you, focuses
-during a Pomodoro, falls asleep when you are away or late at night, cheers after a successful task and
-looks sad when something fails.
+Click the ghost in the expanded island or open **Settings > Mascot** to choose one of ten animated designs.
+Preview all nine moods at full size and in the pill. Click the preview to make your ghost bounce.
+
+Each design remembers its own tint, movement intensity and spring setting on this device. Set **Energy**
+to **0%** to keep one ghost still, or turn off **Animations** for all of them. **Reset this design**
+restores only the selected ghost.
+
+Cosmos fills with stars as your timer runs, Origami unfolds when you drag files over the island, and
+Aurora follows your accent color. In music mode, the ghosts move to a steady rhythm. On Windows they
+also respond to the output volume measured by the existing audio meter.
 
 <p align="center">
-  <img src="docs/images/mascot-moods.png" alt="The eight moods of the ghost mascot" width="760" />
+  <img src="docs/images/mascot-studio.png" alt="Mascot settings with ten ghost designs and a live mood preview" width="760" />
 </p>
 
 ## Claude Desktop integration
@@ -448,7 +455,7 @@ surface, and `mixer-smoke-test.sh` drives the mixer against a real PipeWire serv
 
 The README images come from `screenshots.html`: run `pnpm dev`, then open
 `http://localhost:1420/screenshots.html?scene=controls` (scenes: `pill`, `activity-pill`, `activities`, `controls`, `mixer`, `dashboard`,
-`clipboard`, `launcher`, `timer`, `files`, `smart-drop`, `note`, `guard`, `day`, `chat`, `t3code`, `t3code-pair`, `lyrics`, `player`, `settings`, `appearance`). The page renders the real interface with fictional data.
+`clipboard`, `launcher`, `timer`, `files`, `smart-drop`, `note`, `guard`, `day`, `chat`, `t3code`, `t3code-pair`, `lyrics`, `player`, `settings`, `appearance`, `mascot`). The page renders the real interface with fictional data.
 
 ## Known limitations
 

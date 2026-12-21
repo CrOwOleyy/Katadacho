@@ -17,7 +17,7 @@ import { FALLBACK, SettingsProvider } from "../store/SettingsContext";
 import * as fixtures from "./fixtures";
 
 /** Each scene opens the island on one tab; `pill` keeps it collapsed, `mixer` scrolls Controls down. */
-const SCENES = ["pill", "activities", "activity-pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "smart-drop", "note", "guard", "day", "chat", "t3code", "t3code-pair", "lyrics", "player", "settings", "appearance"] as const;
+const SCENES = ["pill", "activities", "activity-pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "smart-drop", "note", "guard", "day", "chat", "t3code", "t3code-pair", "lyrics", "player", "settings", "appearance", "mascot"] as const;
 type Scene = (typeof SCENES)[number];
 
 const requested = new URLSearchParams(window.location.search).get("scene");
@@ -56,6 +56,7 @@ window.fetch = (input, init) => String(input).startsWith("https://lrclib.net/")
 
 const timer = scene === "timer" ? fixtures.focusTimer : fixtures.idleTimer;
 const timers: number[] = [];
+let levelTimer: number | undefined;
 
 type NowPlaying = MediaInfo & Partial<Omit<MediaPosition, "playing">>;
 
@@ -120,7 +121,13 @@ mockIPC(
           playing: nowPlaying?.playing ?? false,
         };
       case "start_audio_levels":
-        every(60, (tick) => void emit("audio-level", 0.35 + 0.3 * Math.abs(Math.sin(tick * 0.7))));
+        window.clearInterval(levelTimer);
+        levelTimer = window.setInterval(() => {
+          void emit("audio-level", 0.35 + 0.3 * Math.abs(Math.sin(performance.now() / 86)));
+        }, 60);
+        return null;
+      case "stop_audio_levels":
+        window.clearInterval(levelTimer);
         return null;
       case "get_audio_state":
         return fixtures.audio;
@@ -217,6 +224,7 @@ const TAB_LABELS: Partial<Record<Scene, string>> = {
   note: "Note",
   settings: "Settings",
   appearance: "Settings",
+  mascot: "Customize mascot",
 };
 
 async function play() {
