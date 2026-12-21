@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { GHOST_COLORS as C } from "./palette";
 
 /** Silhouette : dôme arrondi et bas ondulé à trois festons. Repère : 100 de large, corps de 10 à 96. */
@@ -29,6 +30,7 @@ export function Arm({ x, y, angle, side }: ArmProps) {
 }
 
 export function Body({ armAngle, showArms }: { armAngle: number; showArms: boolean }) {
+  const clip = useId();
   return (
     <g>
       {showArms && (
@@ -38,12 +40,12 @@ export function Body({ armAngle, showArms }: { armAngle: number; showArms: boole
         </>
       )}
       <defs>
-        <clipPath id="ghost-body-clip">
+        <clipPath id={clip}>
           <path d={BODY_PATH} />
         </clipPath>
       </defs>
       <path d={BODY_PATH} fill={C.cream} />
-      <path d={SHADE_PATH} fill={C.creamShade} clipPath="url(#ghost-body-clip)" opacity={0.75} />
+      <path d={SHADE_PATH} fill={C.creamShade} clipPath={`url(#${clip})`} opacity={0.75} />
       {/* Petit reflet sur le haut de la tête : seul détail de volume. */}
       <ellipse cx={36} cy={25} rx={4.2} ry={8} transform="rotate(18 36 25)" fill="#FFFFFF" opacity={0.5} />
     </g>

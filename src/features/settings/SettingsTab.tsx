@@ -3,6 +3,7 @@ import { BentoCard } from "../../components/ui/BentoCard";
 import { Toggle } from "../../components/ui/Toggle";
 import { useSettings } from "../../store/SettingsContext";
 import { AutostartToggle } from "./AutostartToggle";
+import { AppearanceCard } from "./AppearanceCard";
 import { BlockedApps } from "./BlockedApps";
 import { ClaudeBridgeSetting } from "./ClaudeBridgeSetting";
 import { FocusGuardSetting } from "./FocusGuardSetting";
@@ -24,6 +25,7 @@ export function SettingsTab() {
 
   return (
     <div className="flex flex-col gap-3">
+      <AppearanceCard />
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-3">
           <BentoCard title="Animations" icon={<Gauge size={14} />}>
