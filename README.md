@@ -69,6 +69,25 @@ by app (with a button to end them), a built-in speed test, and a RAM cleaner.
   <img src="docs/images/dashboard.png" alt="The Dashboard tab: usage rings, memory cleaner, network, top processes and speed test" width="760" />
 </p>
 
+### Live Activities
+
+The pill shows progress during phone transfers and Katadacho updates. Click the chip to see all
+running activities, then pin one to keep it in the pill. A percentage appears when the total size is
+known. For a resumed transfer to a phone, progress covers the requested part of the file.
+
+Two optional sources are available in **Settings → Live Activities**.
+
+- **Browser downloads** shows the size of growing `.crdownload` and `.part` files in the system
+  Downloads folder. An entry disappears when the file is renamed, removed or stops growing for 10 seconds.
+- **Builds and installers** shows elapsed time since Katadacho spotted a supported tool, including
+  Rust, C/C++, Java compilers, Ninja, Windows Installer, Setup and dpkg. Workers of the same type share
+  one entry. Detection uses process names, so short jobs can be missed and an open installer can show
+  up while waiting for input.
+
+<p align="center">
+  <img src="docs/images/activities.png" alt="Progress for a phone transfer, a download, a Rust build and an installer" width="760" />
+</p>
+
 ### Day
 
 - **Weather** now and for the next four days, in the city you choose.
@@ -299,6 +318,9 @@ on Linux: a SQLite database (clipboard history and settings), copied images, and
   delete it.
 - **Notifications can show their content** in the pill. If you share your screen, turn off "Show content"
   in Settings.
+- **Live Activities** checks the Downloads folder and process names only when you enable the respective
+  options. It reads no file contents or command lines for detection. Activity details stay in memory
+  on this PC and the pill receives no file names or paths.
 - **The focus guard reads the name of the window in front**, on this PC only. Nothing is recorded except how many
   pauses you had today.
 - **Your calendar link** is stored in the database. Anyone who has it can read your calendar, so treat it like a
@@ -325,7 +347,7 @@ React (WebView)  <--- Tauri commands and events --->  Rust (native system APIs)
 - **One-off actions** are async `#[tauri::command]` functions that run on worker threads, so the interface
   never blocks.
 - **Live data** comes through Tauri events (`system-stats`, `clipboard-updated`, `media-changed`,
-  `audio-level`, `timer-update`, `notification-arrived`, `settings-changed`) and a `Channel` for the speed
+  `audio-level`, `timer-update`, `notification-arrived`, `settings-changed`, `live-activities`) and a `Channel` for the speed
   test progress.
 - **No PowerShell:** Windows features use the `windows` crate (Win32, COM and WinRT). Each platform-specific
   module has a Windows and a Linux implementation behind a shared interface.
@@ -336,13 +358,14 @@ React (WebView)  <--- Tauri commands and events --->  Rust (native system APIs)
 src/                        React interface
   island/IslandApp.tsx      Pill, tabs, opening and closing
   features/                 controls, dashboard, day, chat, t3code, files, clipboard, launcher, media, timer,
-                            focus, note, phone, notifications, settings, ai
+                            focus, note, phone, notifications, settings, ai, activities
   components/               UI building blocks and the mascot
   hooks/                    Tauri hooks (stats, media, timer, notifications, icons)
   store/SettingsContext.tsx Shared settings with debounced saving
   screenshots/              Page that renders the island with mock data (README images)
 
 src-tauri/src/              Rust backend
+  activities/               Active transfers, updates and optional local activity detection
   window/                   Positioning, click-through, Wayland layer-shell
   controls/                 Audio, mixer, brightness, Wi-Fi, Bluetooth
   telemetry/                CPU, RAM, disk, network, processes, GPU
@@ -376,7 +399,7 @@ The Linux code is tested in the Fedora container: `build-in-container.sh test` r
 surface, and `mixer-smoke-test.sh` drives the mixer against a real PipeWire server.
 
 The README images come from `screenshots.html`: run `pnpm dev`, then open
-`http://localhost:1420/screenshots.html?scene=controls` (scenes: `pill`, `controls`, `mixer`, `dashboard`,
+`http://localhost:1420/screenshots.html?scene=controls` (scenes: `pill`, `activity-pill`, `activities`, `controls`, `mixer`, `dashboard`,
 `clipboard`, `launcher`, `timer`, `files`, `note`, `guard`, `day`, `chat`, `t3code`, `t3code-pair`, `lyrics`, `settings`). The page renders the real interface with fictional data.
 
 ## Known limitations

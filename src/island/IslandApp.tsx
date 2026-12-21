@@ -1,8 +1,9 @@
 import { listen } from "@tauri-apps/api/event";
 import { motion, AnimatePresence } from "motion/react";
-import { Activity, Bot, CalendarDays, ClipboardList, Inbox, MessageCircle, NotebookPen, Search, Settings as SettingsIcon, SlidersHorizontal, Smartphone, Timer as TimerIcon, X } from "lucide-react";
+import { Activity, Bot, CalendarDays, ClipboardList, Inbox, MessageCircle, NotebookPen, Radio, Search, Settings as SettingsIcon, SlidersHorizontal, Smartphone, Timer as TimerIcon, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { ChatTab } from "../features/chat/ChatTab";
+import { ActivitiesTab, ActivityChip } from "../features/activities/LiveActivities";
 import { ClipboardTab } from "../features/clipboard/ClipboardTab";
 import { ControlsTab } from "../features/controls/ControlsTab";
 import { DashboardTab } from "../features/dashboard/DashboardTab";
@@ -37,6 +38,7 @@ import { useMoodPulse } from "../hooks/useMoodPulse";
 import { useSystemIdle } from "../hooks/useSystemIdle";
 import { isNight } from "../lib/night";
 import { useT3Code } from "../hooks/useT3Code";
+import { useLiveActivities } from "../hooks/useLiveActivities";
 import { useTimer } from "../hooks/useTimer";
 import type { GhostMood } from "../components/mascot/mood";
 import { pickMood } from "../components/mascot/pickMood";
@@ -64,6 +66,7 @@ const IDLE_MEDIA_EXTRA = 90;
 const IDLE_TIMER_EXTRA = 74;
 const IDLE_LYRICS_EXTRA = 230;
 const IDLE_AGENTS_EXTRA = 50;
+const IDLE_ACTIVITY_EXTRA = 174;
 const EXPANDED = { width: 760, height: 480 };
 const CLOCK_TICK_MS = 30_000;
 /** Inactivité au bout de laquelle la mascotte s'endort. */
@@ -71,11 +74,12 @@ const SLEEP_AFTER_SECONDS = 60;
 /** Fermeture d'un menu ouvert au clavier si la souris n'est jamais venue dessus. */
 const ABANDONED_CLOSE_MS = 20_000;
 
-type Tab = "controls" | "dashboard" | "day" | "chat" | "t3code" | "phone" | "files" | "clipboard" | "launcher" | "timer" | "note" | "settings";
+type Tab = "controls" | "dashboard" | "activities" | "day" | "chat" | "t3code" | "phone" | "files" | "clipboard" | "launcher" | "timer" | "note" | "settings";
 
 const TABS: { id: Tab; label: string; icon: ComponentType<{ size?: number }> }[] = [
   { id: "controls", label: "Controls", icon: SlidersHorizontal },
   { id: "dashboard", label: "Dashboard", icon: Activity },
+  { id: "activities", label: "Live Activities", icon: Radio },
   { id: "day", label: "Day", icon: CalendarDays },
   { id: "chat", label: "Claude", icon: MessageCircle },
   { id: "t3code", label: "T3 Code", icon: Bot },
@@ -120,6 +124,8 @@ export function IslandApp() {
   const { spring, fade, tabSeconds } = useMotionConfig();
   const { openDelayMs, closeDelayMs } = settings.animations;
   const { autoHideSeconds, showMediaInPill, hideInFullscreen } = settings.island;
+  const live = useLiveActivities(settings.island);
+  const hasActivities = live.primary !== undefined;
   const media = showMediaInPill ? mediaInfo : null;
   const foundLyrics = useLyrics(media);
   const lyrics = media?.playing ? foundLyrics : null;
@@ -200,10 +206,16 @@ export function IslandApp() {
   // L'Island se cache après le délai réglé une fois repliée (0 = jamais). Tant que le menu est
   // déployé ou qu'un minuteur est actif, le compte à rebours est suspendu.
   useEffect(() => {
-    if (!visible || expanded || autoHideSeconds === 0 || timerVisible || toast !== null || aiQuestion !== null || guardStop) return;
+    if (!visible || expanded || autoHideSeconds === 0 || timerVisible || hasActivities || toast !== null || aiQuestion !== null || guardStop) return;
     const timeout = window.setTimeout(() => setVisible(false), autoHideSeconds * 1000);
     return () => window.clearTimeout(timeout);
-  }, [visible, expanded, autoHideSeconds, timerVisible, toast, aiQuestion, guardStop]);
+  }, [visible, expanded, autoHideSeconds, timerVisible, hasActivities, toast, aiQuestion, guardStop]);
+
+  useEffect(() => {
+    if (hasActivities) setVisible(true);
+    // Keep the open list stable when the last activity finishes.
+    else if (!expanded && tab === "activities") setTab("controls");
+  }, [hasActivities, expanded, tab]);
 
   // Une phase du minuteur se termine : l'Island réapparaît, même si elle était cachée.
   useEffect(() => {
@@ -304,7 +316,10 @@ export function IslandApp() {
     if (!expanded) {
       // Pendant une notification, le survol sert à la lire : il n'ouvre pas le menu.
       if (toast || aiQuestion || guardStop) return;
-      hoverTimer.current = window.setTimeout(() => setExpanded(true), openDelayMs);
+      hoverTimer.current = window.setTimeout(() => {
+        if (pillRef.current?.querySelector("[data-live-chip]:hover")) setTab("activities");
+        setExpanded(true);
+      }, openDelayMs);
     }
   };
 
@@ -318,7 +333,8 @@ export function IslandApp() {
   };
 
   const idleSize = {
-    width: IDLE_BASE_WIDTH + (media ? IDLE_MEDIA_EXTRA : 0) + (timerVisible ? IDLE_TIMER_EXTRA : 0) + (agentsVisible ? IDLE_AGENTS_EXTRA : 0) + (lyrics ? IDLE_LYRICS_EXTRA : 0),
+    width: IDLE_BASE_WIDTH + (media ? IDLE_MEDIA_EXTRA : 0) + (timerVisible ? IDLE_TIMER_EXTRA : 0)
+      + (agentsVisible ? IDLE_AGENTS_EXTRA : 0) + (lyrics ? IDLE_LYRICS_EXTRA : 0) + (hasActivities ? IDLE_ACTIVITY_EXTRA : 0),
     height: IDLE_HEIGHT,
   };
   const size = gone ? GONE : !visible ? HIDDEN : expanded ? EXPANDED : aiQuestion ? QUESTION : guardStop ? GUARD : toast ? BANNER : idleSize;
@@ -357,8 +373,11 @@ export function IslandApp() {
                 <div className="flex items-center gap-2">
                   <Soul size={42} mood={mood} />
                   <nav className="ml-1 flex items-center gap-0.5" aria-label="Sections">
-                    {/* No T3 Code on this PC: no tab for it. */}
-                    {TABS.filter((item) => item.id !== "t3code" || (t3code.state && t3code.state.state !== "absent")).map((item) => {
+                    {TABS.filter((item) => {
+                      if (item.id === "activities") return hasActivities || tab === "activities";
+                      if (item.id === "t3code") return t3code.state && t3code.state.state !== "absent";
+                      return true;
+                    }).map((item) => {
                       const Icon = item.icon;
                       const active = tab === item.id;
                       return (
@@ -410,6 +429,7 @@ export function IslandApp() {
                   >
                     {tab === "controls" && <ControlsTab mood={mood} />}
                     {tab === "dashboard" && <DashboardTab />}
+                    {tab === "activities" && <ActivitiesTab activities={live.activities} pinned={live.pinned} onPin={live.setPinned} />}
                     {tab === "day" && <DayTab calendar={calendar} />}
                     {tab === "chat" && <ChatTab chat={chat} />}
                     {tab === "t3code" && <T3CodeTab t3code={t3code} />}
@@ -502,6 +522,17 @@ export function IslandApp() {
                 lyrics={lyrics}
                 timerChip={
                   <>
+                    {live.primary && (
+                      <ActivityChip
+                        activity={live.primary}
+                        count={live.activities.length}
+                        onOpen={() => {
+                          clearHoverTimer();
+                          setTab("activities");
+                          setExpanded(true);
+                        }}
+                      />
+                    )}
                     {agentsVisible && <T3CodeChip threads={agents} />}
                     {timerVisible && <TimerChip snapshot={timer} flashing={finished !== null} />}
                   </>

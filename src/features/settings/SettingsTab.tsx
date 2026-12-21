@@ -1,4 +1,4 @@
-import { Bell, Gauge, Ghost as GhostIcon, Lock, PanelTop, RotateCcw, Timer } from "lucide-react";
+import { Bell, Gauge, Ghost as GhostIcon, Lock, PanelTop, Radio, RotateCcw, Timer } from "lucide-react";
 import { BentoCard } from "../../components/ui/BentoCard";
 import { Toggle } from "../../components/ui/Toggle";
 import { useSettings } from "../../store/SettingsContext";
@@ -110,6 +110,34 @@ export function SettingsTab() {
                 onChange={(hideInFullscreen) => update((s) => ({ ...s, island: { ...s.island, hideInFullscreen } }))}
               />
             </SettingRow>
+          </BentoCard>
+
+          <BentoCard title="Live Activities" icon={<Radio size={14} />}>
+            <SettingRow label="Live Activities" description="Keep progress in the pill during phone transfers and Katadacho updates.">
+              <Toggle
+                label="Live Activities"
+                checked={island.liveActivities}
+                onChange={(liveActivities) => update((s) => ({ ...s, island: { ...s.island, liveActivities } }))}
+              />
+            </SettingRow>
+            {island.liveActivities && (
+              <>
+                <SettingRow label="Browser downloads" description="Check for growing .crdownload and .part files in Downloads. File names stay hidden.">
+                  <Toggle
+                    label="Browser downloads"
+                    checked={island.watchDownloads}
+                    onChange={(watchDownloads) => update((s) => ({ ...s, island: { ...s.island, watchDownloads } }))}
+                  />
+                </SettingRow>
+                <SettingRow label="Builds and installers" description="Check local process names for supported compilers and installers.">
+                  <Toggle
+                    label="Builds and installers"
+                    checked={island.watchBuildsAndInstalls}
+                    onChange={(watchBuildsAndInstalls) => update((s) => ({ ...s, island: { ...s.island, watchBuildsAndInstalls } }))}
+                  />
+                </SettingRow>
+              </>
+            )}
           </BentoCard>
 
           <ClaudeBridgeSetting />

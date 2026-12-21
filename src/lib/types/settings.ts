@@ -11,6 +11,9 @@ export interface IslandSettings {
   showMediaInPill: boolean;
   hideInFullscreen: boolean;
   showLyrics: boolean;
+  liveActivities: boolean;
+  watchDownloads: boolean;
+  watchBuildsAndInstalls: boolean;
 }
 
 export interface TimerSettings {

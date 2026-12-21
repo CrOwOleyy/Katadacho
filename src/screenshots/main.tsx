@@ -10,12 +10,13 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "../styles/globals.css";
 import { IslandApp } from "../island/IslandApp";
+import type { LiveActivity } from "../lib/types/activities";
 import type { MediaInfo, MediaPosition } from "../lib/types/media";
 import { FALLBACK, SettingsProvider } from "../store/SettingsContext";
 import * as fixtures from "./fixtures";
 
 /** Each scene opens the island on one tab; `pill` keeps it collapsed, `mixer` scrolls Controls down. */
-const SCENES = ["pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "guard", "day", "chat", "t3code", "t3code-pair", "lyrics", "settings"] as const;
+const SCENES = ["pill", "activities", "activity-pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "note", "guard", "day", "chat", "t3code", "t3code-pair", "lyrics", "settings"] as const;
 type Scene = (typeof SCENES)[number];
 
 const requested = new URLSearchParams(window.location.search).get("scene");
@@ -23,6 +24,11 @@ const scene: Scene = SCENES.includes(requested as Scene) ? (requested as Scene) 
 
 const settings = { ...FALLBACK, mail: { address: "sam@example.com", server: "imap.example.com" }, weather: fixtures.city, calendar: { url: scene === "day" ? "https://example.com/demo.ics" : "", remind: true }, focus: { ...FALLBACK.focus, guard: scene === "guard" }, island: { ...FALLBACK.island, autoHideSeconds: 0 } };
 // Made-up lines, so that no real song is shown nor looked up.
+const showActivities = scene === "activities" || scene === "activity-pill";
+if (showActivities) {
+  settings.island.watchDownloads = true;
+  settings.island.watchBuildsAndInstalls = true;
+}
 if (scene === "lyrics") {
   settings.island.showLyrics = true;
   const lines = Array.from({ length: 40 }, (_, i) => `[00:${String(i * 3).padStart(2, "0")}.00] Line number ${i + 1} of a made-up song`);
@@ -162,7 +168,16 @@ const TAB_LABELS: Partial<Record<Scene, string>> = {
 
 async function play() {
   await wait(800);
-  if (scene !== "pill" && scene !== "guard" && scene !== "lyrics") {
+  if (showActivities) {
+    await emit<LiveActivity[]>("live-activities", [
+      { id: 1, kind: "receive", tool: null, bytes: 335544320, total: 524288000, elapsedSeconds: 23 },
+      { id: 2, kind: "download", tool: null, bytes: 60712550, total: null, elapsedSeconds: 12 },
+      { id: 3, kind: "build", tool: "Rust", bytes: null, total: null, elapsedSeconds: 74 },
+      { id: 4, kind: "install", tool: "Windows Installer", bytes: null, total: null, elapsedSeconds: 9 },
+    ]);
+    await wait(600);
+    if (scene === "activities") document.querySelector<HTMLButtonElement>("[data-live-chip]")?.click();
+  } else if (scene !== "pill" && scene !== "guard" && scene !== "lyrics") {
     // The pill is the first element inside the island root: a click opens the menu.
     (document.querySelector("#root > div > div") as HTMLElement | null)?.click();
     await wait(700);
