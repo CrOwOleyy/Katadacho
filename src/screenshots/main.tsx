@@ -17,7 +17,7 @@ import { FALLBACK, SettingsProvider } from "../store/SettingsContext";
 import * as fixtures from "./fixtures";
 
 /** Each scene opens the island on one tab; `pill` keeps it collapsed, `mixer` scrolls Controls down. */
-const SCENES = ["pill", "activities", "activity-pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "smart-drop", "note", "guard", "day", "chat", "t3code", "t3code-pair", "lyrics", "settings", "appearance"] as const;
+const SCENES = ["pill", "activities", "activity-pill", "controls", "mixer", "dashboard", "clipboard", "launcher", "timer", "files", "smart-drop", "note", "guard", "day", "chat", "t3code", "t3code-pair", "lyrics", "player", "settings", "appearance"] as const;
 type Scene = (typeof SCENES)[number];
 
 const requested = new URLSearchParams(window.location.search).get("scene");
@@ -35,12 +35,25 @@ if (showActivities) {
   settings.island.watchDownloads = true;
   settings.island.watchBuildsAndInstalls = true;
 }
-if (scene === "lyrics") {
-  // Made-up lines, so that no real song is shown nor looked up.
+const lyricScene = scene === "lyrics" || scene === "player";
+if (lyricScene) {
   settings.island.showLyrics = true;
-  const lines = Array.from({ length: 40 }, (_, i) => `[00:${String(i * 3).padStart(2, "0")}.00] Line number ${i + 1} of a made-up song`);
-  window.fetch = async () => Response.json([{ duration: fixtures.mediaPosition.durationSeconds, syncedLyrics: lines.join("\n") }]);
+  settings.island.lyricsSpotifyOnly = true;
 }
+
+// Keep the demo offline even when a tester turns on lyrics in Controls.
+const demoLines = [
+  "[01:14.00] We trace the glow of the city",
+  "[01:20.00] Last train over the bay",
+  "[01:25.00] All the lights are turning blue",
+  "[01:31.00] In the mirror of the freeway",
+  "[01:38.00] Drive until the morning breaks",
+];
+const fetchLocal = window.fetch.bind(window);
+window.fetch = (input, init) => String(input).startsWith("https://lrclib.net/")
+  ? Promise.resolve(Response.json([{ duration: fixtures.mediaPosition.durationSeconds, syncedLyrics: demoLines.join("\n") }]))
+  : fetchLocal(input, init);
+
 const timer = scene === "timer" ? fixtures.focusTimer : fixtures.idleTimer;
 const timers: number[] = [];
 
@@ -52,13 +65,18 @@ type NowPlaying = MediaInfo & Partial<Omit<MediaPosition, "playing">>;
  * uses the fictional track.
  */
 let nowPlaying: NowPlaying | null = null;
+let started = performance.now();
+let offset = fixtures.mediaPosition.positionSeconds;
+function demoSeconds() {
+  return offset + (nowPlaying?.playing ? (performance.now() - started) / 1000 : 0);
+}
 
 async function loadNowPlaying(): Promise<NowPlaying | null> {
   try {
     const response = await fetch("/screenshot-media.json", { cache: "no-store" });
     if (!response.ok) return null;
     const data = (await response.json()) as NowPlaying;
-    return data.title ? { ...data, playing: true } : null;
+    return data.title ? { ...data, spotify: data.spotify ?? false, playing: true } : null;
   } catch {
     // The dev server answers unknown paths with the HTML page: not JSON, so no real track.
     return null;
@@ -83,10 +101,24 @@ mockIPC(
         return FALLBACK;
       case "get_media_state":
         return nowPlaying ?? fixtures.media();
+      case "media_seek":
+        offset = Number(payload.seconds);
+        started = performance.now();
+        return null;
+      case "media_toggle_play_pause":
+        offset = demoSeconds();
+        started = performance.now();
+        if (nowPlaying) {
+          nowPlaying = { ...nowPlaying, playing: !nowPlaying.playing };
+          void emit("media-changed", nowPlaying);
+        }
+        return null;
       case "media_position":
-        return nowPlaying?.positionSeconds !== undefined
-          ? { positionSeconds: nowPlaying.positionSeconds, durationSeconds: nowPlaying.durationSeconds ?? null, playing: true }
-          : fixtures.mediaPosition;
+        return {
+          positionSeconds: demoSeconds(),
+          durationSeconds: nowPlaying?.durationSeconds ?? fixtures.mediaPosition.durationSeconds,
+          playing: nowPlaying?.playing ?? false,
+        };
       case "start_audio_levels":
         every(60, (tick) => void emit("audio-level", 0.35 + 0.3 * Math.abs(Math.sin(tick * 0.7))));
         return null;
@@ -232,7 +264,9 @@ async function play() {
 
 async function start() {
   if (scene === "smart-drop") mockWindows("island");
-  nowPlaying = await loadNowPlaying();
+  nowPlaying = (lyricScene ? null : await loadNowPlaying()) ?? fixtures.media();
+  offset = nowPlaying.positionSeconds ?? fixtures.mediaPosition.positionSeconds;
+  started = performance.now();
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
       <SettingsProvider>
