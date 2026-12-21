@@ -113,7 +113,7 @@ export function SettingsTab() {
           </BentoCard>
 
           <BentoCard title="Live Activities" icon={<Radio size={14} />}>
-            <SettingRow label="Live Activities" description="Keep progress in the pill during phone transfers and Katadacho updates.">
+            <SettingRow label="Live Activities" description="Show progress for phone transfers, Smart Drop and Katadacho updates in the pill.">
               <Toggle
                 label="Live Activities"
                 checked={island.liveActivities}

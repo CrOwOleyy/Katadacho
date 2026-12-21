@@ -18,6 +18,8 @@ const SCAN_INTERVAL: Duration = Duration::from_secs(2);
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
+    Archive,
+    Convert,
     Receive,
     Send,
     Update,
@@ -78,7 +80,7 @@ impl LiveActivities {
     }
 
     pub fn begin(&self, kind: Kind, total: Option<u64>) -> Transfer {
-        let job = Job::new(kind, None, Some(0), total);
+        let job = Job::new(kind, None, total.map(|_| 0), total);
         let id = job.activity.id;
         self.jobs.lock().unwrap_or_else(|e| e.into_inner()).insert(id, job);
         self.wake();

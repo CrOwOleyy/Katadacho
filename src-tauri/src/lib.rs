@@ -21,6 +21,7 @@ pub mod memory;
 mod notifications;
 mod phone;
 mod settings;
+mod smart_drop;
 mod sound;
 mod state;
 mod speedtest;
@@ -130,6 +131,7 @@ pub fn run() {
             media::controls::media_seek,
             media::controls::media_position,
             file_tray::get_file_infos,
+            smart_drop::smart_drop,
             calendar::fetch_calendar,
             chat::ask_claude,
             chat::stop_claude,
