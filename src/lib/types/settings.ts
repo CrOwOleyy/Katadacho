@@ -6,11 +6,24 @@ export interface AnimationSettings {
   tabTransitionMs: number;
 }
 
+export interface AppearanceSettings {
+  accent: string;
+  surface: string;
+  opacity: number;
+  blur: number;
+  glow: number;
+  shape: "pill" | "rounded" | "notch";
+  motion: "spring" | "smooth" | "instant";
+}
+
 export interface IslandSettings {
   autoHideSeconds: number;
   showMediaInPill: boolean;
   hideInFullscreen: boolean;
   showLyrics: boolean;
+  liveActivities: boolean;
+  watchDownloads: boolean;
+  watchBuildsAndInstalls: boolean;
 }
 
 export interface TimerSettings {
@@ -112,6 +125,7 @@ export interface MailSettings {
 
 export interface Settings {
   mascot: MascotSettings;
+  appearance: AppearanceSettings;
   hotkeys: HotkeySettings;
   animations: AnimationSettings;
   island: IslandSettings;

@@ -109,7 +109,7 @@ mod tests {
             let listener = bind(0).unwrap();
             let port = listener.local_addr().unwrap().port();
             let handle = Handle::<SocketAddr>::new();
-            let shared = Arc::new(Shared::new(Box::new(NoHost)));
+            let shared = Arc::new(Shared::new(Box::new(NoHost), Default::default()));
             let server = tokio::spawn({
                 let (identity, handle) = (identity.clone(), handle.clone());
                 async move { serve(shared, &identity, listener, handle).await }

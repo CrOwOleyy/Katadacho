@@ -1,12 +1,14 @@
 import { listen } from "@tauri-apps/api/event";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ipc } from "../lib/ipc";
+import { CLASSIC } from "../island/appearance";
 import type { Settings } from "../lib/types/settings";
 
 const SAVE_DEBOUNCE_MS = 250;
 
 /** Valeurs utilisées le temps que Rust réponde : identiques aux défauts côté Rust. */
 export const FALLBACK: Settings = {
+  appearance: CLASSIC,
   mascot: { happyOnTasks: true, focusOnFullscreen: true, watchVideos: true, sleepAtNight: true, nightStartHour: 23, nightEndHour: 7, followCursor: true },
   hotkeys: { launcher: "alt+space" },
   updates: { channel: "stable", autoCheck: true },
@@ -25,7 +27,10 @@ export const FALLBACK: Settings = {
     game: { minutes: 0, blockDistractions: false, onlyClaude: true, keepMusic: true },
   },
   animations: { enabled: true, speed: 1, openDelayMs: 300, closeDelayMs: 450, tabTransitionMs: 140 },
-  island: { autoHideSeconds: 15, showMediaInPill: true, hideInFullscreen: true, showLyrics: false },
+  island: {
+    autoHideSeconds: 15, showMediaInPill: true, hideInFullscreen: true, showLyrics: false,
+    liveActivities: true, watchDownloads: false, watchBuildsAndInstalls: false,
+  },
   timer: {
     focusMinutes: 25,
     shortBreakMinutes: 5,

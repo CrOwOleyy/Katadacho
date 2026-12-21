@@ -34,7 +34,9 @@ rusqlite = { version = "0.43.0", features = ["bundled"] }
 sha2 = "0.11.1"
 nucleo-matcher = "0.3.1"
 base64 = "0.23.1"
-image = { version = "0.25.10", default-features = false, features = ["png"] }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "bmp"] }
+# Reuse the updater's ZIP implementation and the existing flate2 backend.
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 getrandom = "0.4.3"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "json"] }
 axum-server = { version = "0.9.2", features = ["tls-rustls"] }

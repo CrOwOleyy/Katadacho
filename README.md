@@ -69,6 +69,25 @@ by app (with a button to end them), a built-in speed test, and a RAM cleaner.
   <img src="docs/images/dashboard.png" alt="The Dashboard tab: usage rings, memory cleaner, network, top processes and speed test" width="760" />
 </p>
 
+### Live Activities
+
+The pill shows progress during phone transfers and Katadacho updates. Click the chip to see all
+running activities, then pin one to keep it in the pill. A percentage appears when the total size is
+known. For a resumed transfer to a phone, progress covers the requested part of the file.
+
+Two optional sources are available in **Settings → Live Activities**.
+
+- **Browser downloads** shows the size of growing `.crdownload` and `.part` files in the system
+  Downloads folder. An entry disappears when the file is renamed, removed or stops growing for 10 seconds.
+- **Builds and installers** shows elapsed time since Katadacho spotted a supported tool, including
+  Rust, C/C++, Java compilers, Ninja, Windows Installer, Setup and dpkg. Workers of the same type share
+  one entry. Detection uses process names, so short jobs can be missed and an open installer can show
+  up while waiting for input.
+
+<p align="center">
+  <img src="docs/images/activities.png" alt="Progress for a phone transfer, a download, a Rust build and an installer" width="760" />
+</p>
+
 ### Day
 
 - **Weather** now and for the next four days, in the city you choose.
@@ -88,10 +107,25 @@ shows how many are working, and a notification tells you when one finishes, fail
 the **T3 Code** tab, with a pairing link made in T3 Code under Settings, Sharing & access. Katadacho only asks to
 read: it cannot answer, start or stop an agent. The access lasts 30 days (Windows only for now).
 
-### Files
+### Files and Smart Drop
 
-Drop files on the island to keep them at hand, then open them, drag them out into another app, or send them to
-your phone. The tray only remembers where they are: the files themselves are not moved or copied.
+Hold files over the island, then release them on a highlighted action. A quick drop keeps their paths
+in the tray. Open an item, drag it into another app or use the sparkle button to bring back its actions.
+
+<p align="center">
+  <img src="docs/images/smart-drop.png" alt="Smart Drop with Compress to ZIP highlighted for a PNG image" width="760" />
+</p>
+
+- **Copy path** copies one full path per line to the system clipboard.
+- **Compress to ZIP** packs files and folders into one archive. Live Activities shows progress as the
+  files are read. Folder links and special files are rejected. The limit is 50,000 entries and 64 folder levels.
+- **Convert** saves a single PNG as a JPEG with a white background, or a JPEG or BMP as a PNG.
+  Images can be up to 128 MB and 32 megapixels, with a maximum of 16,384 pixels per side.
+- **Send to phone** shares files with paired phones when the phone link is enabled. Dropping on
+  the open Phone tab still sends directly.
+
+ZIP files and converted images go to `Downloads/Katadacho` and appear in the tray. Existing files
+keep their names and contents. Removing an item from the tray only removes the reference.
 
 ### Clipboard
 
@@ -142,9 +176,22 @@ with a sound or not, also during a focus mode, also during games. **Game mode** 
 a video is full screen, and **lyrics** can follow the song in the pill. Everything is configurable: animation speed and delays, auto-hide, Pomodoro
 durations, the mascot's behavior, launch at sign-in and the launcher shortcut.
 
+### Appearance
+
+Open **Settings → Appearance** to try Classic, Lagoon, Iris, Ember, Rose or Glacier. Click the preview
+to expand and collapse a miniature island. Changes also apply to the real island and save automatically.
+
 <p align="center">
-  <img src="docs/images/settings.png" alt="The Settings tab" width="760" />
+  <img src="docs/images/settings.png" alt="The Iris theme with a live island preview, color pickers, effects, shape and opening controls" width="760" />
 </p>
+
+- Choose surface and accent colors using the swatches or six-digit hex codes. Very bright surfaces
+  and dark accents are adjusted for readability.
+- Adjust background opacity, blur and edge glow. Text and controls stay opaque. Blur softens the
+  island's tint and any backdrop available to the webview. It never takes a screenshot of the desktop.
+- Choose a pill, rounded rectangle or notch. Opening and closing can use a spring, a smooth transition
+  or an instant change. The main animation switch and speed still apply.
+- **Reset appearance** restores Classic and leaves your other settings alone.
 
 ## The mascot
 
@@ -299,6 +346,9 @@ on Linux: a SQLite database (clipboard history and settings), copied images, and
   delete it.
 - **Notifications can show their content** in the pill. If you share your screen, turn off "Show content"
   in Settings.
+- **Live Activities** checks the Downloads folder and process names only when you enable the respective
+  options. It reads no file contents or command lines for detection. Activity details stay in memory
+  on this PC and the pill receives no file names or paths.
 - **The focus guard reads the name of the window in front**, on this PC only. Nothing is recorded except how many
   pauses you had today.
 - **Your calendar link** is stored in the database. Anyone who has it can read your calendar, so treat it like a
@@ -325,7 +375,7 @@ React (WebView)  <--- Tauri commands and events --->  Rust (native system APIs)
 - **One-off actions** are async `#[tauri::command]` functions that run on worker threads, so the interface
   never blocks.
 - **Live data** comes through Tauri events (`system-stats`, `clipboard-updated`, `media-changed`,
-  `audio-level`, `timer-update`, `notification-arrived`, `settings-changed`) and a `Channel` for the speed
+  `audio-level`, `timer-update`, `notification-arrived`, `settings-changed`, `live-activities`) and a `Channel` for the speed
   test progress.
 - **No PowerShell:** Windows features use the `windows` crate (Win32, COM and WinRT). Each platform-specific
   module has a Windows and a Linux implementation behind a shared interface.
@@ -336,13 +386,15 @@ React (WebView)  <--- Tauri commands and events --->  Rust (native system APIs)
 src/                        React interface
   island/IslandApp.tsx      Pill, tabs, opening and closing
   features/                 controls, dashboard, day, chat, t3code, files, clipboard, launcher, media, timer,
-                            focus, note, phone, notifications, settings, ai
+                            focus, note, phone, notifications, settings, ai, activities
   components/               UI building blocks and the mascot
   hooks/                    Tauri hooks (stats, media, timer, notifications, icons)
   store/SettingsContext.tsx Shared settings with debounced saving
   screenshots/              Page that renders the island with mock data (README images)
 
 src-tauri/src/              Rust backend
+  activities/               Active transfers, updates, file operations and optional local activity detection
+  smart_drop/               ZIP creation, image conversion and copying paths
   window/                   Positioning, click-through, Wayland layer-shell
   controls/                 Audio, mixer, brightness, Wi-Fi, Bluetooth
   telemetry/                CPU, RAM, disk, network, processes, GPU
@@ -376,8 +428,8 @@ The Linux code is tested in the Fedora container: `build-in-container.sh test` r
 surface, and `mixer-smoke-test.sh` drives the mixer against a real PipeWire server.
 
 The README images come from `screenshots.html`: run `pnpm dev`, then open
-`http://localhost:1420/screenshots.html?scene=controls` (scenes: `pill`, `controls`, `mixer`, `dashboard`,
-`clipboard`, `launcher`, `timer`, `files`, `note`, `guard`, `day`, `chat`, `t3code`, `t3code-pair`, `lyrics`, `settings`). The page renders the real interface with fictional data.
+`http://localhost:1420/screenshots.html?scene=controls` (scenes: `pill`, `activity-pill`, `activities`, `controls`, `mixer`, `dashboard`,
+`clipboard`, `launcher`, `timer`, `files`, `smart-drop`, `note`, `guard`, `day`, `chat`, `t3code`, `t3code-pair`, `lyrics`, `settings`, `appearance`). The page renders the real interface with fictional data.
 
 ## Known limitations
 

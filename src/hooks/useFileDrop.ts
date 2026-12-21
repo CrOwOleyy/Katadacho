@@ -1,16 +1,27 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useEffect, useRef, useState } from "react";
+import { dropAction, type DropAction } from "../features/files/actions";
 
 interface FileDropHandlers {
   /** Files arrive over the island. */
   onEnter: () => void;
   /** `target` is the `data-drop` of the closest element under the pointer, if any. */
-  onDrop: (paths: string[], target: string | undefined) => void;
+  onDrop: (paths: string[], target: DropAction) => void;
 }
 
-/** Watches files dragged from the system onto the island. Returns true while they are over it. */
-export function useFileDrop(handlers: FileDropHandlers): boolean {
-  const [dragging, setDragging] = useState(false);
+export interface DragPreview {
+  paths: string[];
+  target: DropAction;
+}
+
+function targetAt({ x, y }: { x: number; y: number }): DropAction {
+  // Tauri reports physical coordinates. DOM hit testing expects CSS pixels.
+  const under = document.elementFromPoint(x / window.devicePixelRatio, y / window.devicePixelRatio);
+  return dropAction(under?.closest<HTMLElement>("[data-drop]")?.dataset.drop);
+}
+
+export function useFileDrop(handlers: FileDropHandlers): DragPreview | null {
+  const [dragging, setDragging] = useState<DragPreview | null>(null);
   const latest = useRef(handlers);
   latest.current = handlers;
 
@@ -20,23 +31,26 @@ export function useFileDrop(handlers: FileDropHandlers): boolean {
     try {
       getCurrentWebview()
         .onDragDropEvent((event) => {
+          if (!active) return;
           switch (event.payload.type) {
             case "enter":
               // Dragged text or images have no path: there is nothing to keep.
               if (event.payload.paths.length === 0) return;
-              setDragging(true);
+              setDragging({ paths: event.payload.paths, target: "tray" });
               latest.current.onEnter();
               break;
+            case "over": {
+              const target = targetAt(event.payload.position);
+              setDragging((current) => current && current.target !== target ? { ...current, target } : current);
+              break;
+            }
             case "leave":
-              setDragging(false);
+              setDragging(null);
               break;
             case "drop": {
-              setDragging(false);
+              setDragging(null);
               if (event.payload.paths.length === 0) return;
-              const { x, y } = event.payload.position;
-              const under = document.elementFromPoint(x / window.devicePixelRatio, y / window.devicePixelRatio);
-              const zone = under?.closest<HTMLElement>("[data-drop]");
-              latest.current.onDrop(event.payload.paths, zone?.dataset.drop);
+              latest.current.onDrop(event.payload.paths, targetAt(event.payload.position));
               break;
             }
           }

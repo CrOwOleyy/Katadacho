@@ -22,6 +22,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
+use crate::activities::{Kind, LiveActivities};
 use super::devices::{hash_key, new_secret, Device, MAX_DEVICES};
 use super::files;
 use super::limiter::FailureLimiter;
@@ -54,6 +55,7 @@ pub trait Host: Send + Sync + 'static {
 /// State shared by every request, and by the application commands that drive pairing and sharing.
 pub struct Shared {
     pub host: Box<dyn Host>,
+    activities: LiveActivities,
     pub token: PairingToken,
     pub requests: PairingRequests,
     pub limiter: FailureLimiter,
@@ -64,9 +66,10 @@ pub struct Shared {
 }
 
 impl Shared {
-    pub fn new(host: Box<dyn Host>) -> Self {
+    pub fn new(host: Box<dyn Host>, activities: LiveActivities) -> Self {
         Self {
             host,
+            activities,
             token: PairingToken::default(),
             requests: PairingRequests::default(),
             limiter: FailureLimiter::default(),
@@ -271,6 +274,7 @@ async fn upload(
 
     let mut file = tokio::fs::File::from_std(file);
     let mut stream = request.into_body().into_data_stream();
+    let activity = shared.activities.begin(Kind::Receive, Some(declared));
     let mut written = 0u64;
     let outcome: Result<(), ApiError> = async {
         while let Some(chunk) = stream.next().await {
@@ -282,6 +286,7 @@ async fn upload(
             file.write_all(&chunk)
                 .await
                 .map_err(|_| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "Cannot write the file on the PC."))?;
+            activity.progress(written, Some(declared));
         }
         file.flush()
             .await
@@ -369,7 +374,9 @@ async fn download(
         .await
         .map_err(|_| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "Cannot read the file."))?;
 
-    let stream = futures_util::stream::unfold((file, length), |(mut file, remaining)| async move {
+    // Measure the requested range only. A resumed download can start at any offset.
+    let activity = shared.activities.begin(Kind::Send, Some(length));
+    let stream = futures_util::stream::unfold((file, length, activity), move |(mut file, remaining, activity)| async move {
         if remaining == 0 {
             return None;
         }
@@ -378,9 +385,11 @@ async fn download(
             Ok(0) => None,
             Ok(read) => {
                 buffer.truncate(read);
-                Some((Ok::<Bytes, std::io::Error>(Bytes::from(buffer)), (file, remaining - read as u64)))
+                let left = remaining - read as u64;
+                activity.progress(length - left, Some(length));
+                Some((Ok::<Bytes, std::io::Error>(Bytes::from(buffer)), (file, left, activity)))
             }
-            Err(error) => Some((Err(error), (file, 0))),
+            Err(error) => Some((Err(error), (file, 0, activity))),
         }
     });
 
@@ -491,7 +500,7 @@ mod tests {
     }
 
     async fn start(host: FakeHost, approval_timeout: Duration) -> Running {
-        let mut shared = Shared::new(Box::new(host));
+        let mut shared = Shared::new(Box::new(host), LiveActivities::default());
         shared.approval_timeout = approval_timeout;
         let shared = Arc::new(shared);
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -898,6 +907,50 @@ mod tests {
             assert_eq!(content, b"789");
             assert_eq!(server.download(&url, &key, Some("bytes=10-")).await.0, 416);
             let _ = std::fs::remove_file(path);
+        });
+    }
+
+    #[test]
+    fn live_progress_ends_if_a_resumed_download_is_interrupted() {
+        run(async {
+            let server = start(FakeHost::default(), Duration::from_secs(5)).await;
+            let key = server.paired("phone-1").await;
+            let device = server.shared.host.authenticate(&key).unwrap();
+            let path = std::env::temp_dir().join(format!("katadacho-progress-{}.bin", std::process::id()));
+            std::fs::write(&path, vec![0u8; 200_000]).unwrap();
+            let item = server.shared.outbox.add(path.clone(), None, 5).unwrap();
+            let mut headers = HeaderMap::new();
+            headers.insert(header::RANGE, "bytes=50000-".parse().unwrap());
+            let response = download(State(server.shared.clone()), Extension(device), Path(item.id), headers)
+                .await
+                .unwrap_or_else(|_| panic!("the range should be readable"));
+            let mut stream = response.into_body().into_data_stream();
+            let first = stream.next().await.unwrap().unwrap();
+            assert_eq!(server.shared.activities.transfers(), [(Kind::Send, Some(first.len() as u64), Some(150_000))]);
+            drop(stream);
+            assert!(server.shared.activities.transfers().is_empty());
+            let _ = std::fs::remove_file(path);
+        });
+    }
+
+    #[test]
+    fn a_short_upload_leaves_no_live_progress() {
+        run(async {
+            let host = FakeHost::default();
+            let inbox = host.inbox.clone();
+            let server = start(host, Duration::from_secs(5)).await;
+            let key = server.paired("phone-1").await;
+            let device = server.shared.host.authenticate(&key).unwrap();
+            let request = Request::builder()
+                .header(header::CONTENT_LENGTH, "10")
+                .header("X-File-Name", "short.txt")
+                .body(Body::from("first"))
+                .unwrap();
+            let error = upload(State(server.shared.clone()), Extension(device), request).await.unwrap_err();
+            assert_eq!(error.0, StatusCode::BAD_REQUEST);
+            assert!(server.shared.activities.transfers().is_empty());
+            assert!(!inbox.join("short.txt").exists());
+            let _ = std::fs::remove_dir(inbox);
         });
     }
 
