@@ -9,7 +9,6 @@ interface WaveformProps {
   height?: number;
 }
 
-const COLOR = "#ef4444";
 const BAR_WIDTH = 2;
 const BAR_GAP = 1.5;
 const MIN_BAR_HEIGHT = 2;
@@ -19,9 +18,7 @@ const MIN_REFERENCE_PEAK = 0.05;
 const REFERENCE_DECAY = 0.995;
 
 /**
- * Onde sonore rouge qui défile, dessinée à partir du niveau réel de la sortie audio.
- * Les niveaux sont normalisés par rapport au pic récent, donc elle reste lisible quel que soit
- * le volume système.
+ * The recent peak keeps the waveform legible even at low output volume.
  */
 export function Waveform({ active, width = 72, height = 22 }: WaveformProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -35,6 +32,7 @@ export function Waveform({ active, width = 72, height = 22 }: WaveformProps) {
     canvas.width = width * ratio;
     canvas.height = height * ratio;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.fillStyle = getComputedStyle(canvas).getPropertyValue("--waveform-color").trim() || "#ef4444";
 
     const barCount = Math.floor(width / (BAR_WIDTH + BAR_GAP));
     const levels = new Array<number>(barCount).fill(0);
@@ -42,7 +40,6 @@ export function Waveform({ active, width = 72, height = 22 }: WaveformProps) {
 
     const draw = () => {
       context.clearRect(0, 0, width, height);
-      context.fillStyle = COLOR;
       levels.forEach((level, index) => {
         const barHeight = Math.max(MIN_BAR_HEIGHT, Math.pow(level, 0.6) * height);
         context.beginPath();

@@ -40,6 +40,68 @@ impl Default for AnimationSettings {
     }
 }
 
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum IslandShape {
+    Rounded,
+    Notch,
+    #[serde(other)]
+    Pill,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum IslandMotion {
+    Smooth,
+    Instant,
+    #[serde(other)]
+    Spring,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AppearanceSettings {
+    pub accent: String,
+    pub surface: String,
+    pub opacity: u32,
+    pub blur: u32,
+    pub glow: u32,
+    pub shape: IslandShape,
+    pub motion: IslandMotion,
+}
+
+impl Default for AppearanceSettings {
+    fn default() -> Self {
+        Self {
+            accent: "#7c9cff".into(),
+            surface: "#08080a".into(),
+            opacity: 100,
+            blur: 0,
+            glow: 0,
+            shape: IslandShape::Pill,
+            motion: IslandMotion::Spring,
+        }
+    }
+}
+
+impl AppearanceSettings {
+    fn sanitize(&mut self) {
+        // Values are used in CSS variables. Accept only the six-digit format from the color picker.
+        fn valid(color: &str) -> bool {
+            color.len() == 7 && color.starts_with('#') && color.bytes().skip(1).all(|c| c.is_ascii_hexdigit())
+        }
+        if !valid(&self.accent) {
+            self.accent = Self::default().accent;
+        }
+        if !valid(&self.surface) {
+            self.surface = Self::default().surface;
+        }
+        self.opacity = self.opacity.clamp(60, 100);
+        self.blur = self.blur.min(24);
+        self.glow = self.glow.min(100);
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase", default)]
 pub struct IslandSettings {
@@ -364,6 +426,7 @@ impl Default for FocusSettings {
 pub struct Settings {
     pub hotkeys: HotkeySettings,
     pub animations: AnimationSettings,
+    pub appearance: AppearanceSettings,
     pub island: IslandSettings,
     pub timer: TimerSettings,
     pub notifications: NotificationSettings,
@@ -386,6 +449,7 @@ impl Settings {
         a.close_delay_ms = a.close_delay_ms.min(5000);
         a.tab_transition_ms = a.tab_transition_ms.min(1000);
 
+        self.appearance.sanitize();
         self.island.auto_hide_seconds = self.island.auto_hide_seconds.min(3600);
 
         let t = &mut self.timer;
@@ -502,9 +566,41 @@ mod tests {
         assert_eq!(settings.timer.focus_minutes, 50);
         assert_eq!(settings.timer.short_break_minutes, 5);
         assert_eq!(settings.animations.open_delay_ms, 300);
+        assert_eq!(settings.appearance.accent, "#7c9cff");
+        assert_eq!(settings.appearance.surface, "#08080a");
+        assert_eq!(settings.appearance.opacity, 100);
+        assert_eq!(settings.appearance.shape, IslandShape::Pill);
+        assert_eq!(settings.appearance.motion, IslandMotion::Spring);
         assert!(settings.island.live_activities);
         assert!(!settings.island.watch_downloads);
         assert!(!settings.island.watch_builds_and_installs);
+    }
+
+    #[test]
+    fn appearance_validates_colors_and_keeps_unrelated_settings() {
+        let json = r##"{"appearance":{"accent":"url(bad)","surface":"#F0EEDD","opacity":0,"blur":300,
+            "glow":500,"shape":"future","motion":"unknown"},"island":{"showLyrics":true}}"##;
+        let settings = serde_json::from_str::<Settings>(json).unwrap().sanitized();
+        let appearance = settings.appearance;
+        assert_eq!(appearance.accent, "#7c9cff");
+        assert_eq!(appearance.surface, "#F0EEDD");
+        assert_eq!((appearance.opacity, appearance.blur, appearance.glow), (60, 24, 100));
+        assert_eq!(appearance.shape, IslandShape::Pill);
+        assert_eq!(appearance.motion, IslandMotion::Spring);
+        assert!(settings.island.show_lyrics);
+    }
+
+    #[test]
+    fn appearance_round_trips_with_the_other_settings() {
+        let json = r##"{"appearance":{"accent":"#ff9955","surface":"#101020","opacity":82,"blur":10,
+            "glow":65,"shape":"notch","motion":"smooth"}}"##;
+        let settings = serde_json::from_str::<Settings>(json).unwrap().sanitized();
+        let saved = serde_json::to_string(&settings).unwrap();
+        let loaded = serde_json::from_str::<Settings>(&saved).unwrap().appearance;
+        assert_eq!(loaded.shape, IslandShape::Notch);
+        assert_eq!(loaded.motion, IslandMotion::Smooth);
+        assert_eq!(loaded.accent, "#ff9955");
+        assert_eq!((loaded.opacity, loaded.blur, loaded.glow), (82, 10, 65));
     }
 
     #[test]
