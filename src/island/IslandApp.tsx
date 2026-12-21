@@ -65,7 +65,8 @@ const GUARD = { width: 520, height: 132 };
 const IDLE_BASE_WIDTH = 180;
 const IDLE_MEDIA_EXTRA = 90;
 const IDLE_TIMER_EXTRA = 74;
-const IDLE_LYRICS_EXTRA = 230;
+const IDLE_TRACK_EXTRA = 98;
+const IDLE_LYRICS_EXTRA = 212;
 const IDLE_AGENTS_EXTRA = 50;
 const IDLE_ACTIVITY_EXTRA = 174;
 const EXPANDED = { width: 760, height: 480 };
@@ -128,8 +129,8 @@ export function IslandApp() {
   const live = useLiveActivities(settings.island);
   const hasActivities = live.primary !== undefined;
   const media = showMediaInPill ? mediaInfo : null;
-  const foundLyrics = useLyrics(media);
-  const lyrics = media?.playing ? foundLyrics : null;
+  const lyricsState = useLyrics(mediaInfo, showMediaInPill || (expanded && tab === "controls"));
+  const lyrics = media?.playing ? lyricsState.lines : null;
   const { snapshot: timer, finished } = useTimer();
   const focus = useFocusMode(timer.status, mediaInfo?.playing ?? false);
   const guard = useFocusGuard(focus.active !== null && settings.focus[focus.active].blockDistractions);
@@ -203,13 +204,16 @@ export function IslandApp() {
 
   const clearHoverTimer = () => window.clearTimeout(hoverTimer.current);
 
-  // L'Island se cache après le délai réglé une fois repliée (0 = jamais). Tant que le menu est
-  // déployé ou qu'un minuteur est actif, le compte à rebours est suspendu.
+  // A song can start while the handle is hidden. Fullscreen and notification rules still take priority.
   useEffect(() => {
-    if (!visible || expanded || autoHideSeconds === 0 || timerVisible || hasActivities || toast !== null || aiQuestion !== null || guardStop) return;
+    if (lyrics) setVisible(true);
+  }, [lyrics]);
+
+  useEffect(() => {
+    if (!visible || expanded || autoHideSeconds === 0 || lyrics || timerVisible || hasActivities || toast !== null || aiQuestion !== null || guardStop) return;
     const timeout = window.setTimeout(() => setVisible(false), autoHideSeconds * 1000);
     return () => window.clearTimeout(timeout);
-  }, [visible, expanded, autoHideSeconds, timerVisible, hasActivities, toast, aiQuestion, guardStop]);
+  }, [visible, expanded, autoHideSeconds, lyrics, timerVisible, hasActivities, toast, aiQuestion, guardStop]);
 
   useEffect(() => {
     if (hasActivities) setVisible(true);
@@ -332,10 +336,11 @@ export function IslandApp() {
     }, closeDelayMs);
   };
 
+  const songWidth = lyrics ? IDLE_LYRICS_EXTRA : media?.spotify ? IDLE_TRACK_EXTRA : 0;
   const idleSize = {
-    width: IDLE_BASE_WIDTH + (media ? IDLE_MEDIA_EXTRA : 0) + (timerVisible ? IDLE_TIMER_EXTRA : 0)
-      + (agentsVisible ? IDLE_AGENTS_EXTRA : 0) + (lyrics ? IDLE_LYRICS_EXTRA : 0) + (hasActivities ? IDLE_ACTIVITY_EXTRA : 0),
-    height: IDLE_HEIGHT,
+    width: Math.min(EXPANDED.width, IDLE_BASE_WIDTH + (media ? IDLE_MEDIA_EXTRA : 0) + (timerVisible ? IDLE_TIMER_EXTRA : 0)
+      + (agentsVisible ? IDLE_AGENTS_EXTRA : 0) + songWidth + (hasActivities ? IDLE_ACTIVITY_EXTRA : 0)),
+    height: lyrics ? 48 : media?.spotify ? 46 : media ? 40 : IDLE_HEIGHT,
   };
   const size = gone ? GONE : !visible ? HIDDEN : expanded ? EXPANDED : aiQuestion ? QUESTION : guardStop ? GUARD : toast ? BANNER : idleSize;
 
@@ -369,10 +374,10 @@ export function IslandApp() {
               transition={fade}
               className="flex h-full flex-col"
             >
-              <header className="flex shrink-0 items-center justify-between px-4 pb-1 pt-3">
-                <div className="flex items-center gap-2">
-                  <Soul size={42} mood={mood} />
-                  <nav className="ml-1 flex items-center gap-0.5" aria-label="Sections">
+              <header className="flex shrink-0 items-center justify-between gap-2 px-4 pb-1 pt-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <Soul size={40} mood={mood} />
+                  <nav className="island-tabs flex min-w-0 flex-1 items-center justify-between rounded-full p-1" aria-label="Sections">
                     {TABS.filter((item) => {
                       if (item.id === "activities") return hasActivities || tab === "activities";
                       if (item.id === "t3code") return t3code.state && t3code.state.state !== "absent";
@@ -388,19 +393,19 @@ export function IslandApp() {
                           aria-current={active ? "page" : undefined}
                           title={item.label}
                           onClick={() => setTab(item.id)}
-                          className={`relative rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                            active ? "text-white" : "text-white/50 hover:text-white"
+                          className={`relative rounded-full px-2.5 py-2 text-xs font-semibold transition-colors ${
+                            active ? "text-white" : "text-white/60 hover:bg-white/6 hover:text-white"
                           }`}
                         >
                           {active && (
                             <motion.span
                               layoutId="active-tab"
                               transition={spring}
-                              className="absolute inset-0 rounded-lg bg-white/12"
+                              className="active-tab absolute inset-0 rounded-full"
                             />
                           )}
-                          <span className="relative flex items-center gap-1.5">
-                            <Icon size={15} />
+                          <span className="relative flex items-center gap-1.5 whitespace-nowrap">
+                            <Icon size={16} />
                             {active && item.label}
                           </span>
                         </button>
@@ -412,13 +417,13 @@ export function IslandApp() {
                   type="button"
                   aria-label="Close menu"
                   onClick={() => setExpanded(false)}
-                  className="rounded-lg p-1.5 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+                  className="ml-1 rounded-full border border-white/10 bg-white/5 p-2 text-white/70 transition-colors hover:bg-white/12 hover:text-white"
                 >
                   <X size={16} />
                 </button>
               </header>
 
-              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-2 [scrollbar-width:thin]">
+              <div className="island-content min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-2">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
                     key={tab}
@@ -427,7 +432,7 @@ export function IslandApp() {
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: tabSeconds }}
                   >
-                    {tab === "controls" && <ControlsTab mood={mood} />}
+                    {tab === "controls" && <ControlsTab mood={mood} media={mediaInfo} lyrics={lyricsState} />}
                     {tab === "dashboard" && <DashboardTab />}
                     {tab === "activities" && <ActivitiesTab activities={live.activities} pinned={live.pinned} onPin={live.setPinned} />}
                     {tab === "day" && <DayTab calendar={calendar} />}

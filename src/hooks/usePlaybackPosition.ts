@@ -1,54 +1,62 @@
 import { useEffect, useRef, useState } from "react";
 import { ipc } from "../lib/ipc";
-import type { MediaPosition } from "../lib/types/media";
+import type { MediaInfo, MediaPosition } from "../lib/types/media";
+import { playbackSeconds } from "../features/media/playback";
 
 const POSITION_POLL_MS = 1000;
-/** Fréquence de l'interpolation locale entre deux lectures de la position. */
-const TICK_MS = 250;
 
-/**
- * Position de lecture : lue côté Rust chaque seconde, puis interpolée localement pour que la barre
- * avance de façon fluide entre deux lectures.
- */
-export function usePlaybackPosition(active: boolean) {
-  const [position, setPosition] = useState<MediaPosition | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  const fetchedAt = useRef(Date.now());
+interface Sample {
+  track: string;
+  position: MediaPosition;
+  time: number;
+}
+
+/** Poll without overlapping IPC calls. A seek supersedes any sample still in flight. */
+export function usePlaybackPosition(media: MediaInfo | null, syncedLyrics = false) {
+  const track = media ? JSON.stringify([media.spotify, media.artist, media.title]) : null;
+  const playing = media?.playing;
+  const [sample, setSample] = useState<Sample | null>(null);
+  const [now, setNow] = useState(() => performance.now());
+  const revision = useRef(0);
 
   useEffect(() => {
-    if (!active) {
-      setPosition(null);
-      return;
-    }
-    let alive = true;
-
-    const poll = () => {
-      ipc
-        .mediaPosition()
-        .then((value) => {
-          if (!alive) return;
-          fetchedAt.current = Date.now();
-          setPosition(value);
-        })
-        .catch(() => {
-          if (alive) setPosition(null);
-        });
+    if (!track) return;
+    let active = true;
+    let pollId: number;
+    const poll = async () => {
+      const request = revision.current;
+      const position = await ipc.mediaPosition().catch(() => null);
+      if (!active) return;
+      if (request === revision.current) {
+        const time = performance.now();
+        setNow(time);
+        setSample(position && { track, position, time });
+      }
+      pollId = window.setTimeout(poll, POSITION_POLL_MS);
     };
-
-    poll();
-    const pollId = window.setInterval(poll, POSITION_POLL_MS);
-    const tickId = window.setInterval(() => setNow(Date.now()), TICK_MS);
+    void poll();
+    const tickId = playing ? window.setInterval(() => setNow(performance.now()), syncedLyrics ? 100 : 250) : undefined;
     return () => {
-      alive = false;
-      window.clearInterval(pollId);
+      active = false;
+      revision.current++;
+      window.clearTimeout(pollId);
       window.clearInterval(tickId);
     };
-  }, [active]);
+  }, [track, playing, syncedLyrics]);
 
-  if (!position) return { position: null, seconds: 0 };
+  const current = sample?.track === track ? sample : null;
+  const position = current?.position ?? null;
+  const seconds = current ? playbackSeconds(current.position, now - current.time) : 0;
 
-  const elapsed = position.playing ? (now - fetchedAt.current) / 1000 : 0;
-  const raw = position.positionSeconds + elapsed;
-  const seconds = position.durationSeconds ? Math.min(raw, position.durationSeconds) : raw;
-  return { position, seconds };
+  async function seek(target: number) {
+    if (!track || !position) return;
+    const request = ++revision.current;
+    await ipc.mediaSeek(target);
+    if (request !== revision.current) return;
+    const time = performance.now();
+    setNow(time);
+    setSample({ track, position: { ...position, positionSeconds: target }, time });
+  }
+
+  return { position, seconds, seek };
 }
