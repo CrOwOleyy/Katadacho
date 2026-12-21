@@ -11,6 +11,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Url};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
+use crate::activities::{Kind, LiveActivities};
 use crate::notifications::{Toast, EVENT_NOTIFICATION};
 use crate::settings::{SettingsState, UpdateChannel};
 
@@ -90,14 +91,16 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
         .take()
         .ok_or("No update to install. Check again.")?;
     let mut downloaded = 0u64;
+    let activity = app.state::<LiveActivities>().begin(Kind::Update, None);
     let emitter = app.clone();
     update
         .download_and_install(
-            move |chunk, total| {
+            |chunk, total| {
                 downloaded += chunk as u64;
+                activity.progress(downloaded, total);
                 let _ = emitter.emit(EVENT_UPDATE_PROGRESS, Progress { downloaded, total });
             },
-            || {},
+            || activity.installing(),
         )
         .await
         .map_err(|error| error.to_string())?;

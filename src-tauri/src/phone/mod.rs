@@ -193,7 +193,8 @@ fn start_server(app: &AppHandle) -> Result<(), String> {
         pc_id: identity.id.clone(),
         pc_name: pc_name(),
     };
-    let shared = Arc::new(Shared::new(Box::new(host)));
+    let activities = app.state::<crate::activities::LiveActivities>().inner().clone();
+    let shared = Arc::new(Shared::new(Box::new(host), activities));
     let handle = Handle::<SocketAddr>::new();
 
     let app_for_task = app.clone();

@@ -6,7 +6,7 @@ use std::sync::RwLock;
 
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::db::Database;
 
@@ -50,6 +50,9 @@ pub struct IslandSettings {
     pub hide_in_fullscreen: bool,
     /// Looks up the lyrics of the song on lrclib.net. Off by default: it sends the title and the artist.
     pub show_lyrics: bool,
+    pub live_activities: bool,
+    pub watch_downloads: bool,
+    pub watch_builds_and_installs: bool,
 }
 
 impl Default for IslandSettings {
@@ -59,6 +62,9 @@ impl Default for IslandSettings {
             show_media_in_pill: true,
             hide_in_fullscreen: true,
             show_lyrics: false,
+            live_activities: true,
+            watch_downloads: false,
+            watch_builds_and_installs: false,
         }
     }
 }
@@ -470,6 +476,7 @@ pub fn save_settings(
     if previous.phone.enabled != settings.phone.enabled {
         crate::phone::apply(&app, settings.phone.enabled);
     }
+    app.state::<crate::activities::LiveActivities>().wake();
     let _ = app.emit(EVENT_SETTINGS_CHANGED, settings.clone());
     Ok(settings)
 }
@@ -495,6 +502,9 @@ mod tests {
         assert_eq!(settings.timer.focus_minutes, 50);
         assert_eq!(settings.timer.short_break_minutes, 5);
         assert_eq!(settings.animations.open_delay_ms, 300);
+        assert!(settings.island.live_activities);
+        assert!(!settings.island.watch_downloads);
+        assert!(!settings.island.watch_builds_and_installs);
     }
 
     #[test]

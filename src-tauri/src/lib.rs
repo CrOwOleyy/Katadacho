@@ -1,3 +1,4 @@
+mod activities;
 mod calendar;
 mod chat;
 mod clipboard;
@@ -50,6 +51,7 @@ pub fn run() {
         .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(ClickThroughState::default())
+        .manage(activities::LiveActivities::default())
         .manage(launcher::Launcher::default())
         .manage(media::MediaState::default())
         .manage(timer::TimerState::default())
@@ -74,6 +76,7 @@ pub fn run() {
             media::start(app.handle().clone());
             timer::start(app.handle().clone());
             notifications::start(app.handle().clone());
+            activities::start(app.handle().clone());
             updater::start(app.handle().clone());
             phone::start(app.handle().clone());
             Ok(())
