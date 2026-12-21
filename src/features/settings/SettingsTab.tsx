@@ -91,18 +91,25 @@ export function SettingsTab() {
               format={seconds}
               onChange={(autoHideSeconds) => update((s) => ({ ...s, island: { ...s.island, autoHideSeconds } }))}
             />
-            <SettingRow label="Media in the pill" description="Cover art and waveform of what is playing.">
+            <SettingRow label="Media in the pill" description="Cover art, waveform and Spotify track details.">
               <Toggle
                 label="Show media in the pill"
                 checked={island.showMediaInPill}
                 onChange={(showMediaInPill) => update((s) => ({ ...s, island: { ...s.island, showMediaInPill } }))}
               />
             </SettingRow>
-            <SettingRow label="Lyrics" description="Follows the song in the pill. Its title and artist are sent to lrclib.net.">
+            <SettingRow label="Live lyrics" description="Send track titles and artists to lrclib.net. Timed lyrics keep the pill visible during playback.">
               <Toggle
                 label="Show lyrics"
                 checked={island.showLyrics}
                 onChange={(showLyrics) => update((s) => ({ ...s, island: { ...s.island, showLyrics } }))}
+              />
+            </SettingRow>
+            <SettingRow label="Spotify only" description="Limit lyric requests to Spotify Desktop. Leave off for all players, including browsers.">
+              <Toggle
+                label="Only look up Spotify Desktop lyrics"
+                checked={island.lyricsSpotifyOnly}
+                onChange={(lyricsSpotifyOnly) => update((s) => ({ ...s, island: { ...s.island, lyricsSpotifyOnly } }))}
               />
             </SettingRow>
             <SettingRow label="Game mode" description="The island disappears while a game or a video is full screen.">

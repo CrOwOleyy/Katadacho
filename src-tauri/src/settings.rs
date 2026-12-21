@@ -112,6 +112,8 @@ pub struct IslandSettings {
     pub hide_in_fullscreen: bool,
     /// Looks up the lyrics of the song on lrclib.net. Off by default: it sends the title and the artist.
     pub show_lyrics: bool,
+    /// Preserve the source selection of existing users who already enabled all players.
+    pub lyrics_spotify_only: bool,
     pub live_activities: bool,
     pub watch_downloads: bool,
     pub watch_builds_and_installs: bool,
@@ -124,6 +126,7 @@ impl Default for IslandSettings {
             show_media_in_pill: true,
             hide_in_fullscreen: true,
             show_lyrics: false,
+            lyrics_spotify_only: false,
             live_activities: true,
             watch_downloads: false,
             watch_builds_and_installs: false,
@@ -588,6 +591,7 @@ mod tests {
         assert_eq!(appearance.shape, IslandShape::Pill);
         assert_eq!(appearance.motion, IslandMotion::Spring);
         assert!(settings.island.show_lyrics);
+        assert!(!settings.island.lyrics_spotify_only);
     }
 
     #[test]
