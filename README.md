@@ -107,10 +107,25 @@ shows how many are working, and a notification tells you when one finishes, fail
 the **T3 Code** tab, with a pairing link made in T3 Code under Settings, Sharing & access. Katadacho only asks to
 read: it cannot answer, start or stop an agent. The access lasts 30 days (Windows only for now).
 
-### Files
+### Files and Smart Drop
 
-Drop files on the island to keep them at hand, then open them, drag them out into another app, or send them to
-your phone. The tray only remembers where they are: the files themselves are not moved or copied.
+Hold files over the island, then release them on a highlighted action. A quick drop keeps their paths
+in the tray. Open an item, drag it into another app or use the sparkle button to bring back its actions.
+
+<p align="center">
+  <img src="docs/images/smart-drop.png" alt="Smart Drop with Compress to ZIP highlighted for a PNG image" width="760" />
+</p>
+
+- **Copy path** copies one full path per line to the system clipboard.
+- **Compress to ZIP** packs files and folders into one archive. Live Activities shows progress as the
+  files are read. Folder links and special files are rejected. The limit is 50,000 entries and 64 folder levels.
+- **Convert** saves a single PNG as a JPEG with a white background, or a JPEG or BMP as a PNG.
+  Images can be up to 128 MB and 32 megapixels, with a maximum of 16,384 pixels per side.
+- **Send to phone** shares files with paired phones when the phone link is enabled. Dropping on
+  the open Phone tab still sends directly.
+
+ZIP files and converted images go to `Downloads/Katadacho` and appear in the tray. Existing files
+keep their names and contents. Removing an item from the tray only removes the reference.
 
 ### Clipboard
 
@@ -365,7 +380,8 @@ src/                        React interface
   screenshots/              Page that renders the island with mock data (README images)
 
 src-tauri/src/              Rust backend
-  activities/               Active transfers, updates and optional local activity detection
+  activities/               Active transfers, updates, file operations and optional local activity detection
+  smart_drop/               ZIP creation, image conversion and copying paths
   window/                   Positioning, click-through, Wayland layer-shell
   controls/                 Audio, mixer, brightness, Wi-Fi, Bluetooth
   telemetry/                CPU, RAM, disk, network, processes, GPU
@@ -400,7 +416,7 @@ surface, and `mixer-smoke-test.sh` drives the mixer against a real PipeWire serv
 
 The README images come from `screenshots.html`: run `pnpm dev`, then open
 `http://localhost:1420/screenshots.html?scene=controls` (scenes: `pill`, `activity-pill`, `activities`, `controls`, `mixer`, `dashboard`,
-`clipboard`, `launcher`, `timer`, `files`, `note`, `guard`, `day`, `chat`, `t3code`, `t3code-pair`, `lyrics`, `settings`). The page renders the real interface with fictional data.
+`clipboard`, `launcher`, `timer`, `files`, `smart-drop`, `note`, `guard`, `day`, `chat`, `t3code`, `t3code-pair`, `lyrics`, `settings`). The page renders the real interface with fictional data.
 
 ## Known limitations
 
