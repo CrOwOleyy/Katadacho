@@ -49,6 +49,7 @@ import { useMedia } from "../hooks/useMedia";
 import { useClickThroughBounds } from "../hooks/useClickThrough";
 import { useMotionConfig } from "../hooks/useMotion";
 import { useSettings } from "../store/SettingsContext";
+import { islandStyle } from "./appearance";
 
 const HIDDEN = { width: 200, height: 4 };
 /** Nothing left on screen, not even the thin bar. */
@@ -121,7 +122,7 @@ export function IslandApp() {
   const time = useClock();
   const mediaInfo = useMedia();
   const { settings } = useSettings();
-  const { spring, fade, tabSeconds } = useMotionConfig();
+  const { spring, resize, islandFade: fade, tabSeconds } = useMotionConfig();
   const { openDelayMs, closeDelayMs } = settings.animations;
   const { autoHideSeconds, showMediaInPill, hideInFullscreen } = settings.island;
   const live = useLiveActivities(settings.island);
@@ -353,10 +354,10 @@ export function IslandApp() {
           }
         }}
         animate={{ width: size.width, height: size.height }}
-        transition={spring}
-        className={`relative flex flex-col overflow-hidden shadow-2xl ${gone ? "invisible" : "border border-white/10"} ${
-          visible ? "bg-[color:var(--color-island)]" : "bg-[color:var(--accent-color)]/50"
-        } ${expanded ? "rounded-[28px]" : "rounded-full"}`}
+        transition={resize}
+        style={islandStyle(settings.appearance, expanded, visible)}
+        data-frost={visible && settings.appearance.blur > 0 ? "" : undefined}
+        className={`relative flex flex-col overflow-hidden shadow-2xl ${gone ? "invisible" : "border"}`}
       >
         <AnimatePresence mode="wait" initial={false}>
           {visible && expanded && (
