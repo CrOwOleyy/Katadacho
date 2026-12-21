@@ -27,7 +27,7 @@ import { useAiQuestion } from "../hooks/useAiQuestion";
 import { usePairRequest } from "../hooks/usePairRequest";
 import { useFileDrop } from "../hooks/useFileDrop";
 import { useFileTray } from "../hooks/useFileTray";
-import { ipc } from "../lib/ipc";
+import { useSmartDrop } from "../hooks/useSmartDrop";
 import { useChat } from "../hooks/useChat";
 import { useCalendar } from "../hooks/useCalendar";
 import { useFocusGuard } from "../hooks/useFocusGuard";
@@ -146,18 +146,17 @@ export function IslandApp() {
   const agents = t3code.state?.state === "connected" ? t3code.state.threads : [];
   const agentsVisible = agents.some((thread) => thread.status === "working" || needsUser(thread));
   const tray = useFileTray();
+  const smartDrop = useSmartDrop(tray, expanded && tab === "files");
   // Files dragged onto the island open it on the tray, or stay on the Phone tab when it is already open.
   const dragging = useFileDrop({
     onEnter: () => {
       clearHoverTimer();
       setVisible(true);
       setExpanded(true);
-      if (!expanded || tab !== "phone") setTab("files");
+      if (!expanded || tab !== "phone" || !settings.phone.enabled) setTab("files");
     },
     onDrop: (paths, target) => {
-      if (target !== "phone") return tray.add(paths);
-      // The PC tells the user what happened, so there is nothing to show from here.
-      ipc.phoneShareFiles(paths).catch((reason: unknown) => console.error("sharing failed", reason));
+      void smartDrop.run(target === "phone" && !settings.phone.enabled ? "tray" : target, paths);
     },
   });
   // A phone asking to be paired uses the same place in the pill as a question from Claude, and comes first.
@@ -245,12 +244,12 @@ export function IslandApp() {
   useEffect(() => {
     if (!expanded) return;
     // The Phone tab stays open: the user leaves it to fetch files in the explorer, then comes back.
-    if (tab === "phone") return;
+    if (tab === "phone" || dragging) return;
     const timeout = window.setTimeout(() => {
       if (!pointerInside.current && !isTyping(pillRef.current)) setExpanded(false);
     }, ABANDONED_CLOSE_MS);
     return () => window.clearTimeout(timeout);
-  }, [expanded, launcherFocus, tab]);
+  }, [expanded, launcherFocus, tab, dragging]);
 
   // Échap ferme le menu déployé sans cacher l'Island.
   useEffect(() => {
@@ -326,7 +325,7 @@ export function IslandApp() {
   const handleLeave = () => {
     pointerInside.current = false;
     clearHoverTimer();
-    if (!expanded || tab === "phone") return;
+    if (!expanded || tab === "phone" || dragging) return;
     hoverTimer.current = window.setTimeout(() => {
       if (!pointerInside.current && !isTyping(pillRef.current)) setExpanded(false);
     }, closeDelayMs);
@@ -343,7 +342,7 @@ export function IslandApp() {
     <div className="flex h-full w-full justify-center">
       <motion.div
         ref={pillRef}
-        data-drop={tab === "phone" && settings.phone.enabled ? "phone" : "tray"}
+        data-drop={expanded && tab === "phone" && settings.phone.enabled ? "phone" : "tray"}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
         onClick={() => {
@@ -433,8 +432,8 @@ export function IslandApp() {
                     {tab === "day" && <DayTab calendar={calendar} />}
                     {tab === "chat" && <ChatTab chat={chat} />}
                     {tab === "t3code" && <T3CodeTab t3code={t3code} />}
-                    {tab === "phone" && <PhoneTab dragging={dragging} />}
-                    {tab === "files" && <FilesTab tray={tray} dragging={dragging} />}
+                    {tab === "phone" && <PhoneTab dragging={dragging !== null} />}
+                    {tab === "files" && <FilesTab tray={tray} dragging={dragging} smartDrop={smartDrop} />}
                     {tab === "clipboard" && <ClipboardTab />}
                     {tab === "timer" && (
                       <div className="flex flex-col gap-3">
