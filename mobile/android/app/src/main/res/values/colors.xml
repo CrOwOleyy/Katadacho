@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The island's background, so the app never flashes white while it starts. -->
+    <color name="island">#08080A</color>
+</resources>

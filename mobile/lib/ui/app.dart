@@ -7,6 +7,7 @@ import '../app/controller.dart';
 import '../platform/android_bridge.dart';
 import 'home_view.dart';
 import 'pair_view.dart';
+import 'theme.dart';
 
 /// The whole app: picks the screen from the state of the link, and keeps the PC in sight while in front.
 class KatadachoApp extends StatefulWidget {
@@ -77,7 +78,7 @@ class _KatadachoAppState extends State<KatadachoApp> with WidgetsBindingObserver
     return MaterialApp(
       title: 'Katadacho',
       scaffoldMessengerKey: _messenger,
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF7C5CFF), brightness: Brightness.dark), useMaterial3: true),
+      theme: katadachoTheme(),
       home: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) => switch (_controller.state) {
