@@ -146,6 +146,25 @@ in the tray. Open an item, drag it into another app or use the sparkle button to
 ZIP files and converted images go to `Downloads/Katadacho` and appear in the tray. Existing files
 keep their names and contents. Removing an item from the tray only removes the reference.
 
+### Phone
+
+The Android app in [`mobile/`](mobile) links your phone to the PC over the Wi-Fi, with no account and no cloud.
+Turn the link on in Settings, Phone, then scan the QR code with the app and allow the phone on the PC. Only phones
+you allow can connect, and you can remove one at any time. How the two talk is described in
+[docs/phone-protocol.md](docs/phone-protocol.md).
+
+- **Home** sends files to the PC (or share them from any app), downloads the files the PC shares, and shows what
+  the PC is busy with: its Live Activities and the agents of T3 Code.
+- **Monitor** shows the CPU, memory, GPU, disk and network of the PC, with the busiest apps, like the Dashboard tab.
+- **Deck** is a grid of keys, like a Stream Deck: play or pause, previous and next track, volume, lock the PC, and
+  the apps you pick on the PC. Turn it on in Settings, Phone, Deck. The phone only sends which key was pressed: it
+  can never start anything you did not put on the deck.
+- **Shared clipboard** sends the text copied on the phone to the PC, or takes the last text copied on the PC. Turn
+  it on in Settings, Phone. Texts from a password manager or that look like a secret are never sent.
+- **Notify me when closed**, in the menu of the app, keeps a lasting notification while it watches the PC. The phone
+  then tells you when an agent of T3 Code needs you or finished, and when the PC shares a file.
+- **A home screen widget** shows the PC, its CPU and memory, and the agents of T3 Code.
+
 ### Clipboard
 
 An unlimited history of everything you copy (text, links, colors, code, images) with instant search,
@@ -381,8 +400,9 @@ on Linux: a SQLite database (clipboard history and settings), copied images, and
   password. **Your mail password** is kept by the Windows Credential Manager, and only the unread count is read.
 - **T3 Code** is read from its server on this PC, and nothing is sent elsewhere. The access token is kept by the
   Windows Credential Manager.
-- **Paired phones** can read, over the local network only, the titles and projects of the T3 Code agents and
-  the Live Activities (kind and progress, no file names), to show what the PC is busy with.
+- **Paired phones** can read, over the local network only, the titles and projects of the T3 Code agents, the
+  Live Activities (kind and progress, no file names), and the system stats with the names of the busiest apps.
+  The deck and the shared clipboard stay off until you turn them on.
 - **Network calls:** the speed test contacts `speed.cloudflare.com` when you run it. On Linux, when a
   player publishes its album art as a web address (Spotify does), the cover is downloaded from there.
   The update check downloads a small file from GitHub (it can be turned off in Settings). These only
