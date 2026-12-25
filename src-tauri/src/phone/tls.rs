@@ -93,6 +93,9 @@ mod tests {
             std::env::temp_dir()
         }
         fn file_received(&self, _device: &Device, _name: &str, _size: u64) {}
+        fn t3code(&self) -> futures_util::future::BoxFuture<'static, serde_json::Value> {
+            Box::pin(async { serde_json::Value::Null })
+        }
     }
 
     fn run<F: std::future::Future>(future: F) -> F::Output {
