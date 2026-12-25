@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
@@ -178,6 +179,28 @@ class PcStatus {
   final SystemStats? system;
 }
 
+/// A button of the deck. [kind] is `action` for a built-in button, `app` for an app picked on the PC.
+class DeckButton {
+  const DeckButton({required this.id, required this.label, required this.kind, this.icon});
+
+  factory DeckButton.fromJson(Map<String, dynamic> json) {
+    Uint8List? icon;
+    try {
+      icon = switch (json['icon']) { final String data => base64Decode(data), _ => null };
+    } on FormatException {
+      icon = null;
+    }
+    return DeckButton(id: json['id'] as String, label: json['label'] as String? ?? '', kind: json['kind'] as String? ?? 'action', icon: icon);
+  }
+
+  final String id;
+  final String label;
+  final String kind;
+
+  /// PNG, for apps whose icon the PC could read.
+  final Uint8List? icon;
+}
+
 class PairResult {
   const PairResult({required this.deviceKey, required this.pcId, required this.pcName});
 
@@ -339,6 +362,17 @@ class KatadachoClient {
       if (error.status == 404) return null;
       rethrow;
     }
+  }
+
+  /// Buttons of the deck. Fails with status 403 while the deck is turned off on the PC.
+  Future<List<DeckButton>> deck() async {
+    final answer = await _json(await _send('GET', '/v1/deck')) as Map<String, dynamic>;
+    return [for (final item in answer['buttons'] as List<dynamic>? ?? const []) DeckButton.fromJson(item as Map<String, dynamic>)];
+  }
+
+  /// Presses a button of the deck.
+  Future<void> press(String id) async {
+    await _json(await _send('POST', '/v1/deck/${Uri.encodeComponent(id)}'));
   }
 
   /// Downloads a shared file into [target]. The data goes to `<target>.part` first, so an interrupted

@@ -2,6 +2,7 @@
 //! local network. The protocol is described in `docs/phone-protocol.md`.
 
 mod code;
+mod deck;
 mod devices;
 mod discovery;
 pub(crate) mod files;
@@ -119,6 +120,16 @@ impl TauriHost {
 }
 
 impl Host for TauriHost {
+    fn deck(&self) -> futures_util::future::BoxFuture<'static, Option<serde_json::Value>> {
+        let app = self.app.clone();
+        Box::pin(async move { deck::buttons(&app).await.map(|buttons| serde_json::to_value(buttons).unwrap_or_default()) })
+    }
+
+    fn press(&self, id: String) -> futures_util::future::BoxFuture<'static, Result<(), server::DeckError>> {
+        let app = self.app.clone();
+        Box::pin(async move { deck::press(&app, &id).await })
+    }
+
     fn system_stats(&self) -> Option<serde_json::Value> {
         let mut sampler = self.sampler.lock().unwrap_or_else(|e| e.into_inner());
         if sampler.is_none() {

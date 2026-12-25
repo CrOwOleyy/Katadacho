@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -143,6 +144,26 @@ void main() {
 
     test('an older PC gives no status instead of an error', () async {
       expect(await client().status(), isNull);
+    }, skip: skip);
+  });
+
+  group('deck', () {
+    test('lists the buttons and presses one', () async {
+      pc.deck = [
+        {'id': 'media.toggle', 'label': 'Play / pause', 'kind': 'action', 'icon': null},
+        {'id': 'app.0', 'label': 'Spotify', 'kind': 'app', 'icon': base64Encode([1, 2, 3])},
+      ];
+      final buttons = await client().deck();
+      expect(buttons.map((b) => b.id), ['media.toggle', 'app.0']);
+      expect(buttons.last.icon, [1, 2, 3]);
+      await client().press('app.0');
+      expect(pc.pressed, ['app.0']);
+    }, skip: skip);
+
+    test('says when the deck is off or a button is gone', () async {
+      expect((await failure(() => client().deck())).status, 403);
+      pc.deck = const [];
+      expect((await failure(() => client().press('app.3'))).status, 404);
     }, skip: skip);
   });
 

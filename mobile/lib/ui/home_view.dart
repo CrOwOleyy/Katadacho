@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/controller.dart';
 import '../protocol/katadacho_client.dart';
+import 'deck_view.dart';
 import 'format.dart';
 import 'monitor_view.dart';
 
@@ -66,6 +67,7 @@ class _HomeViewState extends State<HomeView> {
         onDestinationSelected: (tab) => setState(() => _tab = tab),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded), label: 'Deck'),
           NavigationDestination(
             icon: Icon(Icons.monitor_heart_outlined),
             selectedIcon: Icon(Icons.monitor_heart),
@@ -74,6 +76,8 @@ class _HomeViewState extends State<HomeView> {
         ],
       ),
       body: _tab == 1
+          ? DeckView(controller: controller)
+          : _tab == 2
           ? MonitorView(controller: controller)
           : RefreshIndicator(
               onRefresh: controller.refresh,
