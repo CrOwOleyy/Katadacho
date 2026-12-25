@@ -35,6 +35,9 @@ class FakePc {
   final Map<String, ({String name, List<int> data})> shared = {};
   final List<String> deleted = [];
 
+  /// Answer of `GET /v1/status`. Null answers 404, as an older PC does.
+  Map<String, dynamic>? status;
+
   /// `Range` headers received on downloads.
   final List<String> ranges = [];
 
@@ -99,6 +102,10 @@ class FakePc {
       }
       uploads[name] = data.takeBytes();
       return _json(response, 201, {'name': name, 'size': uploads[name]!.length});
+    }
+    if (request.method == 'GET' && path == '/v1/status') {
+      final answer = status;
+      return answer == null ? _json(response, 404, {'error': 'Not found.'}) : _json(response, 200, answer);
     }
     if (request.method == 'GET' && path == '/v1/outbox') {
       return _json(response, 200, [

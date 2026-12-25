@@ -381,6 +381,8 @@ on Linux: a SQLite database (clipboard history and settings), copied images, and
   password. **Your mail password** is kept by the Windows Credential Manager, and only the unread count is read.
 - **T3 Code** is read from its server on this PC, and nothing is sent elsewhere. The access token is kept by the
   Windows Credential Manager.
+- **Paired phones** can read, over the local network only, the titles and projects of the T3 Code agents and
+  the Live Activities (kind and progress, no file names), to show what the PC is busy with.
 - **Network calls:** the speed test contacts `speed.cloudflare.com` when you run it. On Linux, when a
   player publishes its album art as a web address (Spotify does), the cover is downloaded from there.
   The update check downloads a small file from GitHub (it can be turned off in Settings). These only
