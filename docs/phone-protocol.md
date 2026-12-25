@@ -93,6 +93,28 @@ Downloads the file. Supports `Range` requests so a download can resume.
 
 The phone calls this once it has the file. The PC then removes the file from the list. Answers `204`.
 
+### `GET /v1/status`: what the PC is busy with
+
+Read only. The phone asks for it while its app is open, every few seconds:
+
+```json
+{
+  "t3code": { "state": "connected", "threads": [
+    { "id": "<id>", "title": "Fix the login", "project": "web", "status": "working", "event": "<id>", "updatedAt": "<ISO 8601>" }
+  ] },
+  "activities": [{ "id": 3, "kind": "build", "tool": "Rust", "bytes": null, "total": null, "elapsedSeconds": 65 }]
+}
+```
+
+- `t3code.state` is `absent` (not installed), `unpaired`, `closed`, `connected` (with `threads`), or `error`
+  (with `error`, a short English message). `status` is one of `approval`, `input`, `working`, `failed`,
+  `limited`, `done`, `idle`.
+- `activities` are the Live Activities of the island. `kind` is one of `archive`, `convert`, `receive`, `send`,
+  `update`, `installUpdate`, `download`, `build`, `install`. `bytes` and `total` are null when unknown. No file
+  names, paths or command lines are sent.
+
+Older PCs answer `404`: the phone then shows no status.
+
 ## Limits
 
 - File size: 2 GiB by default, adjustable in settings.

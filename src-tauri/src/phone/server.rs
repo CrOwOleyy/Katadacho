@@ -17,6 +17,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
 use bytes::Bytes;
+use futures_util::future::BoxFuture;
 use futures_util::StreamExt;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -50,6 +51,8 @@ pub trait Host: Send + Sync + 'static {
     fn inbox_dir(&self) -> PathBuf;
     /// Tells the user a file arrived. `name` is the name it was saved under.
     fn file_received(&self, device: &Device, name: &str, size: u64);
+    /// State of the agents of T3 Code, as JSON (see `GET /v1/status`).
+    fn t3code(&self) -> BoxFuture<'static, Value>;
 }
 
 /// State shared by every request, and by the application commands that drive pairing and sharing.
@@ -118,6 +121,7 @@ pub fn router(shared: Arc<Shared>) -> Router {
         .route("/v1/files", post(upload))
         .route("/v1/outbox", get(list_outbox))
         .route("/v1/outbox/{id}", get(download).delete(finish_download))
+        .route("/v1/status", get(status))
         .layer(middleware::from_fn_with_state(shared.clone(), authenticate));
     Router::new()
         .route("/v1/ping", get(ping))
@@ -243,6 +247,11 @@ async fn pair(
 
 async fn list_outbox(State(shared): State<Arc<Shared>>, Extension(device): Extension<Device>) -> Json<Vec<OutboxItem>> {
     Json(shared.outbox.list_for(&device.id))
+}
+
+/// What the PC is busy with, for the phone to show. Read only.
+async fn status(State(shared): State<Arc<Shared>>) -> Json<Value> {
+    Json(json!({ "t3code": shared.host.t3code().await, "activities": shared.activities.snapshot() }))
 }
 
 /// Saves the body of the request as a file, as it arrives. It is never held in memory as a whole.
@@ -464,6 +473,9 @@ mod tests {
         fn pc_name(&self) -> String {
             "Test PC".into()
         }
+        fn t3code(&self) -> BoxFuture<'static, Value> {
+            Box::pin(async { json!({ "state": "absent" }) })
+        }
         fn authenticate(&self, key: &str) -> Option<Device> {
             let hash = hash_key(key);
             let devices = self.devices.lock().unwrap();
@@ -620,6 +632,22 @@ mod tests {
             let server = start(FakeHost::default(), Duration::from_secs(5)).await;
             assert_eq!(server.get("/v1/outbox", None).await.0, 401);
             assert_eq!(server.get("/v1/outbox", Some("nope")).await.0, 401);
+            assert_eq!(server.get("/v1/status", None).await.0, 401);
+        });
+    }
+
+    #[test]
+    fn a_paired_phone_reads_what_the_pc_is_busy_with() {
+        run(async {
+            let server = start(FakeHost::default(), Duration::from_secs(5)).await;
+            let key = server.paired("phone-1").await;
+            let _build = server.shared.activities.begin(Kind::Send, Some(10));
+            let (status, body) = server.get("/v1/status", Some(&key)).await;
+            assert_eq!(status, 200, "{body}");
+            let body: Value = serde_json::from_str(&body).unwrap();
+            assert_eq!(body["t3code"]["state"], "absent");
+            assert_eq!(body["activities"][0]["kind"], "send");
+            assert_eq!(body["activities"][0]["total"], 10);
         });
     }
 

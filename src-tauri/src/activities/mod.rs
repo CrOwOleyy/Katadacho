@@ -31,7 +31,7 @@ pub enum Kind {
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Activity {
+pub(crate) struct Activity {
     id: u64,
     kind: Kind,
     tool: Option<&'static str>,
@@ -87,7 +87,7 @@ impl LiveActivities {
         Transfer { id, owner: self.clone() }
     }
 
-    fn snapshot(&self) -> Vec<Activity> {
+    pub(crate) fn snapshot(&self) -> Vec<Activity> {
         self.jobs.lock().unwrap_or_else(|e| e.into_inner()).values().map(Job::snapshot).collect()
     }
 

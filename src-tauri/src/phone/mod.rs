@@ -117,6 +117,16 @@ impl TauriHost {
 }
 
 impl Host for TauriHost {
+    fn t3code(&self) -> futures_util::future::BoxFuture<'static, serde_json::Value> {
+        let app = self.app.clone();
+        Box::pin(async move {
+            match crate::t3code::t3code_state(app).await {
+                Ok(state) => serde_json::to_value(state).unwrap_or_default(),
+                Err(error) => serde_json::json!({ "state": "error", "error": error }),
+            }
+        })
+    }
+
     fn pc_id(&self) -> String {
         self.pc_id.clone()
     }
