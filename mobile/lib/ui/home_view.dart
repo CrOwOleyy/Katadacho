@@ -10,6 +10,7 @@ import '../protocol/katadacho_client.dart';
 import 'deck_view.dart';
 import 'format.dart';
 import 'monitor_view.dart';
+import 'theme.dart';
 
 /// Main screen once the phone is paired: the state of the PC and its files, and how the PC is doing.
 class HomeView extends StatefulWidget {
@@ -289,21 +290,11 @@ class _ClipboardCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () => _send(context),
-              icon: const Icon(Icons.content_paste_go),
-              label: const Text('Send clipboard'),
-            ),
-          ),
+          const Icon(Icons.content_paste, color: accent),
           const SizedBox(width: 12),
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () => _take(context),
-              icon: const Icon(Icons.content_copy),
-              label: const Text('Take PC clipboard'),
-            ),
-          ),
+          const Expanded(child: Text('Clipboard')),
+          TextButton.icon(onPressed: () => _send(context), icon: const Icon(Icons.north_east), label: const Text('To PC')),
+          TextButton.icon(onPressed: () => _take(context), icon: const Icon(Icons.south_west), label: const Text('From PC')),
         ],
       ),
     ),
@@ -360,7 +351,12 @@ class _SectionTitle extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(4, 20, 0, 4),
     child: Row(
       children: [
-        Expanded(child: Text(text, style: Theme.of(context).textTheme.titleSmall)),
+        Expanded(
+          child: Text(
+            text.toUpperCase(),
+            style: const TextStyle(fontSize: 11, letterSpacing: 1.2, color: Color(0x99FFFFFF), fontWeight: FontWeight.w600),
+          ),
+        ),
         ?action,
       ],
     ),

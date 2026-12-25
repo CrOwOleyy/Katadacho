@@ -34,59 +34,68 @@ class MonitorView extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _Gauge(
-                  title: 'CPU',
-                  color: _cpuColor,
-                  percent: system.cpu,
-                  lines: ['${system.cpuGhz.toStringAsFixed(1)} GHz', if (system.cpuTemperature case final t?) '${t.round()} °C'],
-                  history: controller.cpuHistory,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _Gauge(
+                    title: 'CPU',
+                    color: _cpuColor,
+                    percent: system.cpu,
+                    lines: [
+                      '${system.cpuGhz.toStringAsFixed(1)} GHz',
+                      if (system.cpuTemperature case final t?) '${t.round()} °C',
+                    ],
+                    history: controller.cpuHistory,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _Gauge(
-                  title: 'Memory',
-                  color: _ramColor,
-                  percent: system.ramPercent,
-                  lines: ['${system.ramUsedGb.toStringAsFixed(1)} of ${system.ramTotalGb.round()} GB'],
-                  history: controller.ramHistory,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _Gauge(
+                    title: 'Memory',
+                    color: _ramColor,
+                    percent: system.ramPercent,
+                    lines: ['${system.ramUsedGb.toStringAsFixed(1)} of ${system.ramTotalGb.round()} GB'],
+                    history: controller.ramHistory,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: gpuUsage == null
-                    ? const _Gauge(title: 'GPU', color: _gpuColor, percent: null, lines: ['Not available'])
-                    : _Gauge(
-                        title: 'GPU',
-                        color: _gpuColor,
-                        percent: gpuUsage,
-                        lines: [
-                          system.gpuName ?? '',
-                          if ((system.vramTotalMb ?? 0) > 0)
-                            '${(system.vramUsedMb! / 1024).toStringAsFixed(1)} of ${(system.vramTotalMb! / 1024).round()} GB',
-                        ],
-                      ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _Gauge(
-                  title: 'Disk',
-                  color: _diskColor,
-                  percent: system.diskTotalGb > 0 ? system.diskUsedGb / system.diskTotalGb * 100 : null,
-                  lines: [
-                    '${system.diskUsedGb.round()} of ${system.diskTotalGb.round()} GB',
-                    'R ${_rate(system.diskRead)}  W ${_rate(system.diskWrite)}',
-                  ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: gpuUsage == null
+                      ? const _Gauge(title: 'GPU', color: _gpuColor, percent: null, lines: ['Not available'])
+                      : _Gauge(
+                          title: 'GPU',
+                          color: _gpuColor,
+                          percent: gpuUsage,
+                          lines: [
+                            system.gpuName ?? '',
+                            if ((system.vramTotalMb ?? 0) > 0)
+                              '${(system.vramUsedMb! / 1024).toStringAsFixed(1)} of ${(system.vramTotalMb! / 1024).round()} GB',
+                          ],
+                        ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _Gauge(
+                    title: 'Disk',
+                    color: _diskColor,
+                    percent: system.diskTotalGb > 0 ? system.diskUsedGb / system.diskTotalGb * 100 : null,
+                    lines: [
+                      '${system.diskUsedGb.round()} of ${system.diskTotalGb.round()} GB',
+                      'R ${_rate(system.diskRead)}  W ${_rate(system.diskWrite)}',
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           _Bento(
