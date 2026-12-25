@@ -12,7 +12,7 @@ export const FALLBACK: Settings = {
   mascot: { style: "vanilla", designs: {}, happyOnTasks: true, focusOnFullscreen: true, watchVideos: true, sleepAtNight: true, nightStartHour: 23, nightEndHour: 7, followCursor: true },
   hotkeys: { launcher: "alt+space" },
   updates: { channel: "stable", autoCheck: true },
-  phone: { enabled: false, maxFileMb: 2048, deckEnabled: false, deckApps: [] },
+  phone: { enabled: false, maxFileMb: 2048, deckEnabled: false, deckApps: [], clipboardEnabled: false },
   weather: { city: "", latitude: 0, longitude: 0 },
   calendar: { url: "", remind: true },
   mail: { address: "", server: "" },

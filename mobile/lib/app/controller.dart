@@ -179,6 +179,25 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  /// Sends [text] to the clipboard of the PC. Returns the problem, if any.
+  Future<String?> sendClipboard(String text) async {
+    final client = _client;
+    if (client == null) return 'Your PC is not reachable.';
+    try {
+      await client.setPcClipboard(text);
+      return null;
+    } on ApiException catch (error) {
+      return error.message;
+    }
+  }
+
+  /// The text on the clipboard of the PC. Throws [ApiException] with a message for the user.
+  Future<String?> takeClipboard() async {
+    final client = _client;
+    if (client == null) throw const ApiException(0, 'Your PC is not reachable.');
+    return client.pcClipboard();
+  }
+
   /// Turns a failure into the right state: a removed phone has to pair again, an unreachable PC is offline.
   Future<void> _handleFailure(ApiException error) async {
     if (error.status == 401) {

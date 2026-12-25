@@ -31,6 +31,30 @@ use store::ClipboardItem;
 
 pub const EVENT_CLIPBOARD_UPDATED: &str = "clipboard-updated";
 
+/// The text on the clipboard now, for a paired phone. Nothing from a password manager, nor what looks like a secret.
+pub fn shareable_text() -> Option<String> {
+    #[cfg(windows)]
+    let text = match reader::read(None) {
+        Some(ingest::ClipboardContent::Text(text)) => Some(text),
+        _ => None,
+    };
+    #[cfg(target_os = "linux")]
+    let text = linux::read_text();
+    #[cfg(not(any(windows, target_os = "linux")))]
+    let text: Option<String> = None;
+    text.filter(|text| !text.trim().is_empty() && !secrets::looks_secret(text))
+}
+
+/// Puts a text from a paired phone on the clipboard.
+pub fn set_text(text: &str) -> Result<(), String> {
+    #[cfg(windows)]
+    return paste::put_text(text);
+    #[cfg(target_os = "linux")]
+    return linux::put_back(Some(text), None, false);
+    #[cfg(not(any(windows, target_os = "linux")))]
+    Err(crate::platform::unsupported("The clipboard"))
+}
+
 /// Démarre le presse-papier. Sous Windows, les copies sont capturées via `WM_CLIPBOARDUPDATE` et la
 /// fenêtre active est suivie pour le collage. Sous Linux, le contenu est relu régulièrement (X11 et
 /// Wayland). Le nettoyage des secrets tourne partout.

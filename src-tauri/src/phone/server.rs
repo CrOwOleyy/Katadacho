@@ -58,7 +58,16 @@ pub trait Host: Send + Sync + 'static {
     /// Buttons of the deck, as JSON, or None while it is turned off.
     fn deck(&self) -> BoxFuture<'static, Option<Value>>;
     fn press(&self, id: String) -> BoxFuture<'static, Result<(), DeckError>>;
+    /// Whether phones may read and set the clipboard.
+    fn clipboard_shared(&self) -> bool;
+    /// Blocks while it reads.
+    fn clipboard_text(&self) -> Option<String>;
+    /// Blocks while it writes.
+    fn set_clipboard_text(&self, text: &str) -> Result<(), String>;
 }
+
+/// Longest text a phone may put on the clipboard, in bytes.
+pub const MAX_CLIPBOARD_BYTES: usize = 256 * 1024;
 
 pub enum DeckError {
     Off,
@@ -145,6 +154,7 @@ pub fn router(shared: Arc<Shared>) -> Router {
         .route("/v1/status", get(status))
         .route("/v1/deck", get(deck))
         .route("/v1/deck/{id}", post(press))
+        .route("/v1/clipboard", get(read_clipboard).post(write_clipboard))
         .layer(middleware::from_fn_with_state(shared.clone(), authenticate));
     Router::new()
         .route("/v1/ping", get(ping))
@@ -286,6 +296,42 @@ async fn deck(State(shared): State<Arc<Shared>>) -> Result<Json<Value>, ApiError
 
 async fn press(State(shared): State<Arc<Shared>>, Path(id): Path<String>) -> Result<StatusCode, ApiError> {
     shared.host.press(id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+fn clipboard_off() -> ApiError {
+    ApiError::new(StatusCode::FORBIDDEN, "Clipboard sharing is turned off on the PC.")
+}
+
+async fn read_clipboard(State(shared): State<Arc<Shared>>) -> Result<Json<Value>, ApiError> {
+    if !shared.host.clipboard_shared() {
+        return Err(clipboard_off());
+    }
+    let reader = shared.clone();
+    let text = tokio::task::spawn_blocking(move || reader.host.clipboard_text()).await.ok().flatten();
+    Ok(Json(json!({ "text": text })))
+}
+
+#[derive(Deserialize)]
+struct ClipboardBody {
+    text: String,
+}
+
+async fn write_clipboard(State(shared): State<Arc<Shared>>, body: Bytes) -> Result<StatusCode, ApiError> {
+    if !shared.host.clipboard_shared() {
+        return Err(clipboard_off());
+    }
+    if body.len() > MAX_CLIPBOARD_BYTES {
+        return Err(ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, "This text is too long for the clipboard."));
+    }
+    let ClipboardBody { text } = serde_json::from_slice(&body)
+        .map_err(|_| ApiError::new(StatusCode::BAD_REQUEST, "Send the text as JSON: { \"text\": \"...\" }."))?;
+    let writer = shared.clone();
+    tokio::task::spawn_blocking(move || writer.host.set_clipboard_text(&text))
+        .await
+        .map_err(|error| error.to_string())
+        .and_then(|result| result)
+        .map_err(|message| ApiError(StatusCode::INTERNAL_SERVER_ERROR, message))?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -477,6 +523,8 @@ mod tests {
         received: Arc<Mutex<Vec<(String, String, u64)>>>,
         deck_on: bool,
         pressed: Arc<Mutex<Vec<String>>>,
+        clipboard_on: bool,
+        clipboard: Arc<Mutex<Option<String>>>,
     }
 
     impl Default for FakeHost {
@@ -492,6 +540,8 @@ mod tests {
                 received: Arc::new(Mutex::new(Vec::new())),
                 deck_on: false,
                 pressed: Arc::new(Mutex::new(Vec::new())),
+                clipboard_on: false,
+                clipboard: Arc::new(Mutex::new(None)),
             }
         }
     }
@@ -517,6 +567,16 @@ mod tests {
         }
         fn system_stats(&self) -> Option<Value> {
             Some(json!({ "cpu": { "usage": 12.5 } }))
+        }
+        fn clipboard_shared(&self) -> bool {
+            self.clipboard_on
+        }
+        fn clipboard_text(&self) -> Option<String> {
+            self.clipboard.lock().unwrap().clone()
+        }
+        fn set_clipboard_text(&self, text: &str) -> Result<(), String> {
+            *self.clipboard.lock().unwrap() = Some(text.to_string());
+            Ok(())
         }
         fn deck(&self) -> BoxFuture<'static, Option<Value>> {
             let on = self.deck_on;
@@ -644,6 +704,16 @@ mod tests {
             response.status().as_u16()
         }
 
+        async fn send_json(&self, path: &str, key: &str, body: &str) -> u16 {
+            let request = self
+                .client
+                .post(format!("{}{path}", self.base))
+                .header("Authorization", format!("Bearer {key}"))
+                .header("Content-Type", "application/json")
+                .body(body.to_string());
+            request.send().await.unwrap().status().as_u16()
+        }
+
         async fn post(&self, path: &str, key: &str) -> u16 {
             let request = self.client.post(format!("{}{path}", self.base)).header("Authorization", format!("Bearer {key}"));
             request.send().await.unwrap().status().as_u16()
@@ -697,6 +767,25 @@ mod tests {
             assert_eq!(server.get("/v1/outbox", None).await.0, 401);
             assert_eq!(server.get("/v1/outbox", Some("nope")).await.0, 401);
             assert_eq!(server.get("/v1/status", None).await.0, 401);
+        });
+    }
+
+    #[test]
+    fn the_clipboard_is_shared_only_once_turned_on() {
+        run(async {
+            let off = start(FakeHost::default(), Duration::from_secs(5)).await;
+            let key = off.paired("phone-1").await;
+            assert_eq!(off.get("/v1/clipboard", Some(&key)).await.0, 403);
+            assert_eq!(off.send_json("/v1/clipboard", &key, r#"{"text":"hi"}"#).await, 403);
+
+            let on = start(FakeHost { clipboard_on: true, ..FakeHost::default() }, Duration::from_secs(5)).await;
+            let key = on.paired("phone-1").await;
+            assert_eq!(on.get("/v1/clipboard", Some(&key)).await.1, r#"{"text":null}"#);
+            assert_eq!(on.send_json("/v1/clipboard", &key, r#"{"text":"from the phone"}"#).await, 204);
+            assert_eq!(on.get("/v1/clipboard", Some(&key)).await.1, r#"{"text":"from the phone"}"#);
+            assert_eq!(on.send_json("/v1/clipboard", &key, "not json").await, 400);
+            let long = format!(r#"{{"text":"{}"}}"#, "a".repeat(MAX_CLIPBOARD_BYTES));
+            assert_eq!(on.send_json("/v1/clipboard", &key, &long).await, 413);
         });
     }
 

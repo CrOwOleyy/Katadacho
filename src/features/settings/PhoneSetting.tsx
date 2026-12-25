@@ -173,6 +173,13 @@ export function PhoneSetting() {
             <FolderOpen size={13} />
             Open received files
           </button>
+          <SettingRow label="Shared clipboard" description="Your phones can send a text here, and take the last text you copied. Passwords stay out.">
+            <Toggle
+              label="Share the clipboard with paired phones"
+              checked={settings.phone.clipboardEnabled}
+              onChange={(next) => update((s) => ({ ...s, phone: { ...s.phone, clipboardEnabled: next } }))}
+            />
+          </SettingRow>
           <PhoneDeckSetting />
         </>
       )}

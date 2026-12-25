@@ -99,6 +99,15 @@ mod tests {
         fn system_stats(&self) -> Option<serde_json::Value> {
             None
         }
+        fn clipboard_shared(&self) -> bool {
+            false
+        }
+        fn clipboard_text(&self) -> Option<String> {
+            None
+        }
+        fn set_clipboard_text(&self, _text: &str) -> Result<(), String> {
+            Ok(())
+        }
         fn deck(&self) -> futures_util::future::BoxFuture<'static, Option<serde_json::Value>> {
             Box::pin(async { None })
         }

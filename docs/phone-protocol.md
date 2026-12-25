@@ -145,6 +145,14 @@ command: the PC only runs what is behind an id it lists.
 Presses a button. Answers `204`, `403` when the deck is off, `404` for an id the deck does not list (anymore),
 or `500` with the error of the PC.
 
+### `GET /v1/clipboard` and `POST /v1/clipboard`
+
+Off until the user turns clipboard sharing on in the settings of the PC: until then both answer `403`.
+
+- `GET` answers `{ "text": "<text>" }` with the text on the clipboard of the PC, or `{ "text": null }` when it
+  holds no text, or a text from a password manager, or one that looks like a secret.
+- `POST` takes `{ "text": "<text>" }` (at most 256 KiB) and puts it on the clipboard of the PC. Answers `204`.
+
 ## Limits
 
 - File size: 2 GiB by default, adjustable in settings.

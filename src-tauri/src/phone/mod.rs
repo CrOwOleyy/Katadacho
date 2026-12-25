@@ -120,6 +120,18 @@ impl TauriHost {
 }
 
 impl Host for TauriHost {
+    fn clipboard_shared(&self) -> bool {
+        self.app.state::<SettingsState>().snapshot().phone.clipboard_enabled
+    }
+
+    fn clipboard_text(&self) -> Option<String> {
+        crate::clipboard::shareable_text()
+    }
+
+    fn set_clipboard_text(&self, text: &str) -> Result<(), String> {
+        crate::clipboard::set_text(text)
+    }
+
     fn deck(&self) -> futures_util::future::BoxFuture<'static, Option<serde_json::Value>> {
         let app = self.app.clone();
         Box::pin(async move { deck::buttons(&app).await.map(|buttons| serde_json::to_value(buttons).unwrap_or_default()) })

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/controller.dart';
@@ -85,6 +86,7 @@ class _HomeViewState extends State<HomeView> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                 children: [
                   _StatusCard(controller: controller),
+                  if (online) _ClipboardCard(controller: controller),
                   if (controller.status case final status?) ..._busyWith(status),
                   if (controller.inbox.isNotEmpty) ...[
                     _SectionTitle(
@@ -217,6 +219,63 @@ class _Note extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
     child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+  );
+}
+
+/// Moves a text between the clipboards of the phone and the PC, when the user asks: Android lets an app read the
+/// clipboard only while it is in front.
+class _ClipboardCard extends StatelessWidget {
+  const _ClipboardCard({required this.controller});
+
+  final AppController controller;
+
+  void _tell(BuildContext context, String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text, maxLines: 3, overflow: TextOverflow.ellipsis)));
+
+  Future<void> _send(BuildContext context) async {
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    if (!context.mounted) return;
+    if (text == null || text.isEmpty) return _tell(context, 'Copy a text on the phone first.');
+    final problem = await controller.sendClipboard(text);
+    if (context.mounted) _tell(context, problem ?? 'Copied on your PC.');
+  }
+
+  Future<void> _take(BuildContext context) async {
+    try {
+      final text = await controller.takeClipboard();
+      if (!context.mounted) return;
+      if (text == null) return _tell(context, 'The clipboard of your PC holds no text to share.');
+      await Clipboard.setData(ClipboardData(text: text));
+      if (context.mounted) _tell(context, 'Copied on the phone: $text');
+    } on ApiException catch (error) {
+      if (context.mounted) _tell(context, error.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => _send(context),
+              icon: const Icon(Icons.content_paste_go),
+              label: const Text('Send clipboard'),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => _take(context),
+              icon: const Icon(Icons.content_copy),
+              label: const Text('Take PC clipboard'),
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 }
 

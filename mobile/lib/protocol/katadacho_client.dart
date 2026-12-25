@@ -375,6 +375,23 @@ class KatadachoClient {
     await _json(await _send('POST', '/v1/deck/${Uri.encodeComponent(id)}'));
   }
 
+  /// Text on the clipboard of the PC, null when it holds none it may share. Fails with 403 while sharing is off.
+  Future<String?> pcClipboard() async {
+    final answer = await _json(await _send('GET', '/v1/clipboard')) as Map<String, dynamic>;
+    return answer['text'] as String?;
+  }
+
+  /// Puts [text] on the clipboard of the PC.
+  Future<void> setPcClipboard(String text) async {
+    final response = await _send(
+      'POST',
+      '/v1/clipboard',
+      headers: {HttpHeaders.contentTypeHeader: ContentType.json.toString()},
+      body: (request) async => request.add(utf8.encode(jsonEncode({'text': text}))),
+    );
+    await _json(response);
+  }
+
   /// Downloads a shared file into [target]. The data goes to `<target>.part` first, so an interrupted
   /// download resumes where it stopped and a half file never looks finished.
   Future<void> download(SharedFile shared, File target, {Progress? onProgress}) async {

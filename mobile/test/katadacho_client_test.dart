@@ -147,6 +147,17 @@ void main() {
     }, skip: skip);
   });
 
+  group('clipboard', () {
+    test('sends and takes a text once sharing is on', () async {
+      expect((await failure(() => client().pcClipboard())).status, 403);
+      pc.clipboardShared = true;
+      expect(await client().pcClipboard(), isNull);
+      await client().setPcClipboard('héllo 👋');
+      expect(pc.clipboard, 'héllo 👋');
+      expect(await client().pcClipboard(), 'héllo 👋');
+    }, skip: skip);
+  });
+
   group('deck', () {
     test('lists the buttons and presses one', () async {
       pc.deck = [
