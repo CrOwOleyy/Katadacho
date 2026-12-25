@@ -102,7 +102,15 @@ Read only. The phone asks for it while its app is open, every few seconds:
   "t3code": { "state": "connected", "threads": [
     { "id": "<id>", "title": "Fix the login", "project": "web", "status": "working", "event": "<id>", "updatedAt": "<ISO 8601>" }
   ] },
-  "activities": [{ "id": 3, "kind": "build", "tool": "Rust", "bytes": null, "total": null, "elapsedSeconds": 65 }]
+  "activities": [{ "id": 3, "kind": "build", "tool": "Rust", "bytes": null, "total": null, "elapsedSeconds": 65 }],
+  "system": {
+    "cpu": { "usage": 23.5, "frequencyGhz": 4.2, "temperatureC": null },
+    "memory": { "usedGb": 12.1, "totalGb": 32, "percent": 37.8, "swapUsedGb": 0, "swapTotalGb": 4 },
+    "disk": { "usedGb": 400, "totalGb": 1000, "readMbS": 1.2, "writeMbS": 0.4 },
+    "network": { "downloadMbS": 0.8, "uploadMbS": 0.1 },
+    "gpu": { "name": "RTX 4070", "usage": 12, "vramUsedMb": 2100, "vramTotalMb": 12288 },
+    "processes": [{ "name": "Code", "pid": 1234, "cpu": 8.5, "memoryMb": 900, "count": 12 }]
+  }
 }
 ```
 
@@ -112,6 +120,8 @@ Read only. The phone asks for it while its app is open, every few seconds:
 - `activities` are the Live Activities of the island. `kind` is one of `archive`, `convert`, `receive`, `send`,
   `update`, `installUpdate`, `download`, `build`, `install`. `bytes` and `total` are null when unknown. No file
   names, paths or command lines are sent.
+- `system` is what the Dashboard tab shows, or null when the PC cannot read it. CPU use and rates cover the time
+  since the previous request. `gpu` and `temperatureC` are null when unknown.
 
 Older PCs answer `404`: the phone then shows no status.
 

@@ -116,6 +116,16 @@ void main() {
           {'id': 1, 'kind': 'send', 'tool': null, 'bytes': 25, 'total': 100, 'elapsedSeconds': 3},
           {'id': 2, 'kind': 'build', 'tool': 'Rust', 'bytes': null, 'total': null, 'elapsedSeconds': 65},
         ],
+        'system': {
+          'cpu': {'usage': 23.5, 'frequencyGhz': 4.2, 'temperatureC': null},
+          'memory': {'usedGb': 12, 'totalGb': 32, 'percent': 37.5},
+          'disk': {'usedGb': 400, 'totalGb': 1000, 'readMbS': 1.5, 'writeMbS': 0},
+          'network': {'downloadMbS': 0.5, 'uploadMbS': 0.1},
+          'gpu': null,
+          'processes': [
+            {'name': 'Code', 'pid': 1, 'cpu': 8.5, 'memoryMb': 900, 'count': 12}
+          ],
+        },
       };
       final status = (await client().status())!;
       expect(status.t3State, 'connected');
@@ -123,6 +133,12 @@ void main() {
       expect(status.threads.single.status, 'working');
       expect(status.activities.first.fraction, 0.25);
       expect(status.activities.last.fraction, isNull);
+      final system = status.system!;
+      expect(system.cpu, 23.5);
+      expect(system.ramTotalGb, 32);
+      expect(system.cpuTemperature, isNull);
+      expect(system.gpuUsage, isNull);
+      expect(system.processes.single.name, 'Code');
     }, skip: skip);
 
     test('an older PC gives no status instead of an error', () async {

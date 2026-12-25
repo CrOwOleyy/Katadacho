@@ -71,37 +71,18 @@ pub fn start(app: AppHandle) {
     }
 
     thread::spawn(move || {
-        let opened = System::new_all().and_then(|system| {
-            Ok((system, Disks::new_with_refreshed_list()?, Networks::new_with_refreshed_list()?))
-        });
-        let (mut system, mut disks, mut networks) = match opened {
-            Ok(sources) => sources,
+        let mut sampler = match Sampler::open() {
+            Ok(sampler) => sampler,
             Err(error) => {
                 eprintln!("system stats unavailable: {error}");
                 RUNNING.store(false, Ordering::SeqCst);
                 return;
             }
         };
-        // Sensors are optional: without them the dashboard only lacks the temperature.
-        let mut components = Components::new_with_refreshed_list().ok();
-        let cpu_count = system.cpus().len();
-        let mut last_tick = Instant::now();
 
         while RUNNING.load(Ordering::SeqCst) {
             let started = Instant::now();
-            let elapsed = started.duration_since(last_tick).as_secs_f64().max(0.001);
-            last_tick = started;
-
-            system.refresh_cpu_usage();
-            system.refresh_memory();
-            system.refresh_processes(ProcessesToUpdate::All, true);
-            disks.refresh(true);
-            networks.refresh(true);
-            if let Some(components) = components.as_mut() {
-                components.refresh(true);
-            }
-
-            let stats = collect(&system, &disks, &networks, components.as_ref(), cpu_count, elapsed);
+            let stats = sampler.read();
 
             if app.emit(EVENT_SYSTEM_STATS, stats).is_err() {
                 RUNNING.store(false, Ordering::SeqCst);
@@ -118,6 +99,45 @@ pub fn start(app: AppHandle) {
 
 pub fn stop() {
     RUNNING.store(false, Ordering::SeqCst);
+}
+
+/// The system sources, kept between two readings so that rates and CPU use cover the time in between.
+pub struct Sampler {
+    system: System,
+    disks: Disks,
+    networks: Networks,
+    /// Sensors are optional: without them only the temperature is missing.
+    components: Option<Components>,
+    cpu_count: usize,
+    last: Instant,
+}
+
+impl Sampler {
+    pub fn open() -> Result<Self, String> {
+        let (system, disks, networks) = System::new_all()
+            .and_then(|system| Ok((system, Disks::new_with_refreshed_list()?, Networks::new_with_refreshed_list()?)))
+            .map_err(|error| error.to_string())?;
+        let cpu_count = system.cpus().len();
+        let components = Components::new_with_refreshed_list().ok();
+        Ok(Self { system, disks, networks, components, cpu_count, last: Instant::now() })
+    }
+
+    /// Blocks for a moment: reads every process.
+    pub fn read(&mut self) -> SystemStats {
+        let now = Instant::now();
+        let elapsed = now.duration_since(self.last).as_secs_f64().max(0.001);
+        self.last = now;
+
+        self.system.refresh_cpu_usage();
+        self.system.refresh_memory();
+        self.system.refresh_processes(ProcessesToUpdate::All, true);
+        self.disks.refresh(true);
+        self.networks.refresh(true);
+        if let Some(components) = self.components.as_mut() {
+            components.refresh(true);
+        }
+        collect(&self.system, &self.disks, &self.networks, self.components.as_ref(), self.cpu_count, elapsed)
+    }
 }
 
 fn collect(

@@ -53,6 +53,8 @@ pub trait Host: Send + Sync + 'static {
     fn file_received(&self, device: &Device, name: &str, size: u64);
     /// State of the agents of T3 Code, as JSON (see `GET /v1/status`).
     fn t3code(&self) -> BoxFuture<'static, Value>;
+    /// CPU, memory, disk, network and GPU, as JSON (see `GET /v1/status`). Blocks while it reads.
+    fn system_stats(&self) -> Option<Value>;
 }
 
 /// State shared by every request, and by the application commands that drive pairing and sharing.
@@ -251,7 +253,9 @@ async fn list_outbox(State(shared): State<Arc<Shared>>, Extension(device): Exten
 
 /// What the PC is busy with, for the phone to show. Read only.
 async fn status(State(shared): State<Arc<Shared>>) -> Json<Value> {
-    Json(json!({ "t3code": shared.host.t3code().await, "activities": shared.activities.snapshot() }))
+    let reader = shared.clone();
+    let system = tokio::task::spawn_blocking(move || reader.host.system_stats()).await.ok().flatten();
+    Json(json!({ "t3code": shared.host.t3code().await, "activities": shared.activities.snapshot(), "system": system }))
 }
 
 /// Saves the body of the request as a file, as it arrives. It is never held in memory as a whole.
@@ -476,6 +480,9 @@ mod tests {
         fn t3code(&self) -> BoxFuture<'static, Value> {
             Box::pin(async { json!({ "state": "absent" }) })
         }
+        fn system_stats(&self) -> Option<Value> {
+            Some(json!({ "cpu": { "usage": 12.5 } }))
+        }
         fn authenticate(&self, key: &str) -> Option<Device> {
             let hash = hash_key(key);
             let devices = self.devices.lock().unwrap();
@@ -648,6 +655,7 @@ mod tests {
             assert_eq!(body["t3code"]["state"], "absent");
             assert_eq!(body["activities"][0]["kind"], "send");
             assert_eq!(body["activities"][0]["total"], 10);
+            assert_eq!(body["system"]["cpu"]["usage"], 12.5);
         });
     }
 

@@ -96,6 +96,9 @@ mod tests {
         fn t3code(&self) -> futures_util::future::BoxFuture<'static, serde_json::Value> {
             Box::pin(async { serde_json::Value::Null })
         }
+        fn system_stats(&self) -> Option<serde_json::Value> {
+            None
+        }
     }
 
     fn run<F: std::future::Future>(future: F) -> F::Output {
