@@ -14,6 +14,12 @@ void main() {
     expect(newsBetween(before: null, now: agents([('a', 'approval', '1')]), filesBefore: null, filesNow: [file('f')]), isEmpty);
   });
 
+  test('sums the PC up for the widget', () {
+    final status = agents([('a', 'approval', '1'), ('b', 'working', '1'), ('c', 'working', '1'), ('d', 'done', '1')]);
+    expect(summaryOf(pcName: 'Desk', online: false, status: status), (title: 'Desk', line: 'Looking for your PC...', agents: ''));
+    expect(summaryOf(pcName: 'Desk', online: true, status: status), (title: 'Desk', line: 'Connected', agents: '1 agent needs you, 2 working'));
+  });
+
   test('announces agents that changed and new files', () {
     final news = newsBetween(
       before: agents([('a', 'working', '1'), ('b', 'done', '1'), ('c', 'approval', '1')]),

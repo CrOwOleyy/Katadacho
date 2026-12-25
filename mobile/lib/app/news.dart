@@ -42,3 +42,27 @@ List<News> newsBetween({
   }
   return news;
 }
+
+/// What the lasting notification and the home screen widget say about the PC.
+typedef PcSummary = ({String title, String line, String agents});
+
+PcSummary summaryOf({required String? pcName, required bool online, required PcStatus? status}) {
+  final title = pcName ?? 'Katadacho';
+  if (!online || status == null) return (title: title, line: 'Looking for your PC...', agents: '');
+  final system = status.system;
+  final count = <String, int>{};
+  for (final thread in status.threads) {
+    count[thread.status] = (count[thread.status] ?? 0) + 1;
+  }
+  final waiting = (count['approval'] ?? 0) + (count['input'] ?? 0);
+  final working = count['working'] ?? 0;
+  return (
+    title: title,
+    line: system == null ? 'Connected' : 'CPU ${system.cpu.round()} %, memory ${system.ramPercent.round()} %',
+    agents: [
+      if (waiting > 0) '$waiting ${waiting == 1 ? 'agent needs' : 'agents need'} you',
+      if (working > 0) '$working working',
+      if (status.activities.isNotEmpty) '${status.activities.length} in progress',
+    ].join(', '),
+  );
+}

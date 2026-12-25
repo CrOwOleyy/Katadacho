@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/controller.dart';
+import '../app/news.dart';
+import '../app/widget.dart';
 import '../platform/android_bridge.dart';
 import 'home_view.dart';
 import 'pair_view.dart';
@@ -31,6 +33,7 @@ class _KatadachoAppState extends State<KatadachoApp> with WidgetsBindingObserver
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _shared = widget.intake.stream.listen(_send);
+    _controller.addListener(_publishWidget);
     unawaited(_start());
   }
 
@@ -66,8 +69,15 @@ class _KatadachoAppState extends State<KatadachoApp> with WidgetsBindingObserver
     }
   }
 
+  /// Keeps the home screen widget in step while the app is open. It only writes when the summary changed.
+  void _publishWidget() {
+    if (!Platform.isAndroid) return;
+    unawaited(publishWidget(summaryOf(pcName: _controller.pc?.pcName, online: _controller.state == LinkState.online, status: _controller.status)));
+  }
+
   @override
   void dispose() {
+    _controller.removeListener(_publishWidget);
     WidgetsBinding.instance.removeObserver(this);
     _shared?.cancel();
     super.dispose();
