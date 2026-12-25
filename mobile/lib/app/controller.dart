@@ -61,6 +61,9 @@ class AppController extends ChangeNotifier {
   /// The last problem, in words the user can act on. Null when all is well.
   String? message;
   List<SharedFile> inbox = const [];
+
+  /// What the PC is busy with. Null until known, or when the PC is too old to tell.
+  PcStatus? status;
   final List<Transfer> transfers = [];
 
   KatadachoClient? _client;
@@ -105,7 +108,7 @@ class AppController extends ChangeNotifier {
     await _rememberAddress(paired, found.endpoint);
     state = LinkState.online;
     _changed();
-    await _loadInbox();
+    await _load();
   }
 
   /// Saves the address where the PC answered, so it is tried first next time.
@@ -116,11 +119,12 @@ class AppController extends ChangeNotifier {
     await store.save(pc!);
   }
 
-  Future<void> _loadInbox() async {
+  Future<void> _load() async {
     final client = _client;
     if (client == null) return;
     try {
       inbox = await client.outbox();
+      status = await client.status();
       message = null;
     } on ApiException catch (error) {
       await _handleFailure(error);
@@ -147,7 +151,7 @@ class AppController extends ChangeNotifier {
     _busy = true;
     try {
       if (state == LinkState.online) {
-        await _loadInbox();
+        await _load();
       } else {
         await connect();
       }
@@ -157,7 +161,7 @@ class AppController extends ChangeNotifier {
   }
 
   /// Checks the PC every few seconds while the app is in front.
-  void startPolling([Duration every = const Duration(seconds: 8)]) {
+  void startPolling([Duration every = const Duration(seconds: 5)]) {
     _poll?.cancel();
     _poll = Timer.periodic(every, (_) => unawaited(refresh()));
   }
@@ -281,6 +285,7 @@ class AppController extends ChangeNotifier {
     await store.clear();
     pc = null;
     inbox = const [];
+    status = null;
     state = LinkState.unpaired;
     _changed();
   }

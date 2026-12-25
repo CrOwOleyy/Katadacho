@@ -36,6 +36,69 @@ class SharedFile {
   final int createdMs;
 }
 
+/// One agent of T3 Code on the PC. [status] is one of the statuses in `docs/phone-protocol.md`.
+class AgentThread {
+  const AgentThread({required this.title, required this.project, required this.status});
+
+  factory AgentThread.fromJson(Map<String, dynamic> json) => AgentThread(
+        title: json['title'] as String? ?? '',
+        project: json['project'] as String? ?? '',
+        status: json['status'] as String? ?? 'idle',
+      );
+
+  final String title;
+  final String project;
+  final String status;
+}
+
+/// Something the PC is busy with: a transfer, an update, a build.
+class PcActivity {
+  const PcActivity({required this.kind, this.tool, this.bytes, this.total, required this.elapsedSeconds});
+
+  factory PcActivity.fromJson(Map<String, dynamic> json) => PcActivity(
+        kind: json['kind'] as String? ?? '',
+        tool: json['tool'] as String?,
+        bytes: json['bytes'] as int?,
+        total: json['total'] as int?,
+        elapsedSeconds: json['elapsedSeconds'] as int? ?? 0,
+      );
+
+  final String kind;
+  final String? tool;
+  final int? bytes;
+  final int? total;
+  final int elapsedSeconds;
+
+  /// Null when the size is unknown.
+  double? get fraction {
+    final (done, all) = (bytes, total);
+    return done == null || all == null || all <= 0 ? null : (done / all).clamp(0.0, 1.0);
+  }
+}
+
+/// What the PC is busy with, from `GET /v1/status`.
+class PcStatus {
+  const PcStatus({required this.t3State, this.t3Error, this.threads = const [], this.activities = const []});
+
+  factory PcStatus.fromJson(Map<String, dynamic> json) {
+    final t3 = json['t3code'] as Map<String, dynamic>? ?? const {};
+    return PcStatus(
+      t3State: t3['state'] as String? ?? 'absent',
+      t3Error: t3['error'] as String?,
+      threads: [for (final item in t3['threads'] as List<dynamic>? ?? const []) AgentThread.fromJson(item as Map<String, dynamic>)],
+      activities: [
+        for (final item in json['activities'] as List<dynamic>? ?? const []) PcActivity.fromJson(item as Map<String, dynamic>)
+      ],
+    );
+  }
+
+  /// `absent`, `unpaired`, `closed`, `connected` or `error`.
+  final String t3State;
+  final String? t3Error;
+  final List<AgentThread> threads;
+  final List<PcActivity> activities;
+}
+
 class PairResult {
   const PairResult({required this.deviceKey, required this.pcId, required this.pcName});
 
@@ -187,6 +250,16 @@ class KatadachoClient {
   Future<List<SharedFile>> outbox() async {
     final answer = await _json(await _send('GET', '/v1/outbox')) as List<dynamic>;
     return [for (final item in answer) SharedFile.fromJson(item as Map<String, dynamic>)];
+  }
+
+  /// What the PC is busy with. Null when the PC is too old to tell.
+  Future<PcStatus?> status() async {
+    try {
+      return PcStatus.fromJson(await _json(await _send('GET', '/v1/status')) as Map<String, dynamic>);
+    } on ApiException catch (error) {
+      if (error.status == 404) return null;
+      rethrow;
+    }
   }
 
   /// Downloads a shared file into [target]. The data goes to `<target>.part` first, so an interrupted

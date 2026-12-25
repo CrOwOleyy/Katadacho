@@ -103,6 +103,33 @@ void main() {
     }, skip: skip);
   });
 
+  group('status of the PC', () {
+    test('reads the agents of T3 Code and the activities', () async {
+      pc.status = {
+        't3code': {
+          'state': 'connected',
+          'threads': [
+            {'id': 't1', 'title': 'Fix the login', 'project': 'web', 'status': 'working', 'event': 'e', 'updatedAt': 'x'}
+          ],
+        },
+        'activities': [
+          {'id': 1, 'kind': 'send', 'tool': null, 'bytes': 25, 'total': 100, 'elapsedSeconds': 3},
+          {'id': 2, 'kind': 'build', 'tool': 'Rust', 'bytes': null, 'total': null, 'elapsedSeconds': 65},
+        ],
+      };
+      final status = (await client().status())!;
+      expect(status.t3State, 'connected');
+      expect(status.threads.single.title, 'Fix the login');
+      expect(status.threads.single.status, 'working');
+      expect(status.activities.first.fraction, 0.25);
+      expect(status.activities.last.fraction, isNull);
+    }, skip: skip);
+
+    test('an older PC gives no status instead of an error', () async {
+      expect(await client().status(), isNull);
+    }, skip: skip);
+  });
+
   group('receiving from the PC', () {
     test('lists the files shared with the phone', () async {
       pc.shared['abc'] = (name: 'report.pdf', data: List.filled(10, 1));

@@ -54,6 +54,7 @@ class HomeView extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
             _StatusCard(controller: controller),
+            if (controller.status case final status?) ..._busyWith(status),
             if (controller.inbox.isNotEmpty) ...[
               _SectionTitle(
                 'From your PC',
@@ -85,6 +86,101 @@ class HomeView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What the PC is busy with: its live activities, and the agents of T3 Code when it is installed.
+List<Widget> _busyWith(PcStatus status) => [
+      if (status.activities.isNotEmpty) ...[
+        const _SectionTitle('On your PC'),
+        for (final activity in status.activities) _ActivityTile(activity: activity),
+      ],
+      if (status.t3State != 'absent') ...[
+        const _SectionTitle('T3 Code'),
+        if (status.t3State == 'connected' && status.threads.isEmpty)
+          const _Note('No agents right now.')
+        else if (status.t3State == 'connected')
+          for (final thread in status.threads) _AgentTile(thread: thread)
+        else
+          _Note(switch (status.t3State) {
+            'unpaired' => 'Connect T3 Code in the T3 Code tab of the island.',
+            'closed' => 'T3 Code is closed on the PC.',
+            _ => status.t3Error ?? 'T3 Code cannot be read.',
+          }),
+      ],
+    ];
+
+const _activityLabels = {
+  'archive': 'Compressing files',
+  'convert': 'Converting images',
+  'receive': 'Receiving from the phone',
+  'send': 'Sending to the phone',
+  'update': 'Downloading Katadacho update',
+  'installUpdate': 'Installing Katadacho update',
+  'download': 'Browser download',
+  'build': 'Build',
+  'install': 'Installer',
+};
+
+class _ActivityTile extends StatelessWidget {
+  const _ActivityTile({required this.activity});
+
+  final PcActivity activity;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = _activityLabels[activity.kind] ?? 'Working';
+    final fraction = activity.fraction;
+    final seconds = activity.elapsedSeconds;
+    final elapsed = seconds < 60 ? '$seconds s' : '${seconds ~/ 60} min';
+    return ListTile(
+      leading: const Icon(Icons.bolt),
+      title: Text(activity.tool == null ? label : '$label, ${activity.tool}'),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(fraction == null ? elapsed : '${(fraction * 100).round()} %, $elapsed'),
+          Padding(padding: const EdgeInsets.only(top: 6), child: LinearProgressIndicator(value: fraction)),
+        ],
+      ),
+    );
+  }
+}
+
+class _AgentTile extends StatelessWidget {
+  const _AgentTile({required this.thread});
+
+  final AgentThread thread;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final (icon, color, label) = switch (thread.status) {
+      'approval' => (Icons.front_hand, Colors.amber, 'Needs your approval'),
+      'input' => (Icons.help_outline, Colors.amber, 'Has a question for you'),
+      'working' => (Icons.autorenew, scheme.primary, 'Working'),
+      'failed' => (Icons.error_outline, scheme.error, 'Failed'),
+      'limited' => (Icons.hourglass_bottom, scheme.error, 'Stopped by the usage limit'),
+      'done' => (Icons.check_circle_outline, Colors.greenAccent, 'Finished'),
+      _ => (Icons.pause_circle_outline, scheme.onSurfaceVariant, 'Idle'),
+    };
+    return ListTile(
+      leading: Icon(icon, color: color),
+      title: Text(thread.title.isEmpty ? 'Untitled' : thread.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(thread.project.isEmpty ? label : '$label, ${thread.project}'),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+        child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      );
 }
 
 class _StatusCard extends StatelessWidget {
