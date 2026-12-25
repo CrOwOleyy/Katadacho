@@ -75,6 +75,17 @@ fn read_content() -> Option<ClipboardContent> {
     .flatten()
 }
 
+/// The text on the clipboard, unless a password manager put it there.
+pub fn read_text() -> Option<String> {
+    if clipboard_types().is_some_and(|types| has_password_manager_hint(&types)) {
+        return None;
+    }
+    match read_content()? {
+        ClipboardContent::Text(text) => Some(text),
+        ClipboardContent::Image(_) => None,
+    }
+}
+
 fn fingerprint(content: &ClipboardContent) -> String {
     let digest = match content {
         ClipboardContent::Text(text) => Sha256::digest(text.as_bytes()),

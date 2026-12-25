@@ -357,6 +357,8 @@ pub struct PhoneSettings {
     pub deck_enabled: bool,
     /// Apps the deck can start, chosen on this PC.
     pub deck_apps: Vec<DeckApp>,
+    /// Lets paired phones read and set the text of the clipboard. Off until the user turns it on.
+    pub clipboard_enabled: bool,
 }
 
 /// Most apps on the deck.
@@ -371,7 +373,7 @@ pub struct DeckApp {
 
 impl Default for PhoneSettings {
     fn default() -> Self {
-        Self { enabled: false, max_file_mb: 2048, deck_enabled: false, deck_apps: Vec::new() }
+        Self { enabled: false, max_file_mb: 2048, deck_enabled: false, deck_apps: Vec::new(), clipboard_enabled: false }
     }
 }
 
@@ -706,6 +708,7 @@ mod phone_tests {
     fn the_phone_link_is_off_by_default() {
         assert!(!Settings::default().phone.enabled);
         assert!(!Settings::default().phone.deck_enabled);
+        assert!(!Settings::default().phone.clipboard_enabled);
         let from_old_settings: Settings = serde_json::from_str(r#"{"timer":{"focusMinutes":50}}"#).unwrap();
         assert!(!from_old_settings.phone.enabled);
     }

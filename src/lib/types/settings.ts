@@ -102,6 +102,8 @@ export interface PhoneSettings {
   /** Lets paired phones press the buttons of the deck. */
   deckEnabled: boolean;
   deckApps: DeckApp[];
+  /** Lets paired phones read and set the text of the clipboard. */
+  clipboardEnabled: boolean;
 }
 
 export interface DeckApp {

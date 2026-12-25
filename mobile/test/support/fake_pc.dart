@@ -39,6 +39,10 @@ class FakePc {
   List<Map<String, dynamic>>? deck;
   final List<String> pressed = [];
 
+  /// Text on the clipboard. Sharing is off (403) until [clipboardShared] is true.
+  bool clipboardShared = false;
+  String? clipboard;
+
   /// Answer of `GET /v1/status`. Null answers 404, as an older PC does.
   Map<String, dynamic>? status;
 
@@ -114,6 +118,13 @@ class FakePc {
       final id = Uri.decodeComponent(path.substring('/v1/deck/'.length));
       if (!buttons.any((button) => button['id'] == id)) return _json(response, 404, {'error': 'No such button.'});
       pressed.add(id);
+      response.statusCode = 204;
+      return response.close();
+    }
+    if (path == '/v1/clipboard') {
+      if (!clipboardShared) return _json(response, 403, {'error': 'Clipboard sharing is turned off on the PC.'});
+      if (request.method == 'GET') return _json(response, 200, {'text': clipboard});
+      clipboard = (jsonDecode(await utf8.decodeStream(request)) as Map<String, dynamic>)['text'] as String;
       response.statusCode = 204;
       return response.close();
     }
