@@ -126,7 +126,7 @@ export function IslandApp() {
   const mediaInfo = useMedia();
   const { settings } = useSettings();
   const { spring, resize, islandFade: fade, tabSeconds } = useMotionConfig();
-  const { openDelayMs, closeDelayMs } = settings.animations;
+  const { openDelayMs, revealDelayMs, closeDelayMs } = settings.animations;
   const { autoHideSeconds, showMediaInPill, hideInFullscreen } = settings.island;
   const live = useLiveActivities(settings.island);
   const hasActivities = live.primary !== undefined;
@@ -317,16 +317,20 @@ export function IslandApp() {
   const handleEnter = () => {
     pointerInside.current = true;
     clearHoverTimer();
-    // Depuis la barre cachée, l'Island réapparaît tout de suite, le menu suit si le survol continue.
-    if (!visible) setVisible(true);
-    if (!expanded) {
+    const openMenu = () => {
       // Pendant une notification, le survol sert à la lire : il n'ouvre pas le menu.
-      if (toast || aiQuestion || guardStop) return;
+      if (expanded || toast || aiQuestion || guardStop) return;
       hoverTimer.current = window.setTimeout(() => {
         if (pillRef.current?.querySelector("[data-live-chip]:hover")) setTab("activities");
         setExpanded(true);
       }, openDelayMs);
-    }
+    };
+    if (visible) return openMenu();
+    // From the hidden line, the pointer has to stay a moment, so passing by does not bring the island back.
+    hoverTimer.current = window.setTimeout(() => {
+      setVisible(true);
+      openMenu();
+    }, revealDelayMs);
   };
 
   const handleLeave = () => {
