@@ -2,6 +2,7 @@ export interface AnimationSettings {
   enabled: boolean;
   speed: number;
   openDelayMs: number;
+  revealDelayMs: number;
   closeDelayMs: number;
   tabTransitionMs: number;
 }

@@ -23,6 +23,8 @@ pub struct AnimationSettings {
     pub speed: f32,
     /// Survol nécessaire avant l'ouverture du menu, en millisecondes.
     pub open_delay_ms: u32,
+    /// Hover time on the hidden line before the island comes back, in milliseconds.
+    pub reveal_delay_ms: u32,
     /// Délai avant fermeture quand la souris quitte le menu, en millisecondes.
     pub close_delay_ms: u32,
     /// Durée du fondu entre deux onglets, en millisecondes.
@@ -35,6 +37,7 @@ impl Default for AnimationSettings {
             enabled: true,
             speed: 1.0,
             open_delay_ms: 300,
+            reveal_delay_ms: 250,
             close_delay_ms: 450,
             tab_transition_ms: 140,
         }
@@ -472,6 +475,7 @@ impl Settings {
         let a = &mut self.animations;
         a.speed = a.speed.clamp(0.25, 3.0);
         a.open_delay_ms = a.open_delay_ms.min(3000);
+        a.reveal_delay_ms = a.reveal_delay_ms.min(3000);
         a.close_delay_ms = a.close_delay_ms.min(5000);
         a.tab_transition_ms = a.tab_transition_ms.min(1000);
 
