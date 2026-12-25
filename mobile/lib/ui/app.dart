@@ -87,6 +87,7 @@ class _KatadachoAppState extends State<KatadachoApp> with WidgetsBindingObserver
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Katadacho',
+      debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _messenger,
       theme: katadachoTheme(),
       home: ListenableBuilder(
