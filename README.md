@@ -397,9 +397,9 @@ on Linux: a SQLite database (clipboard history and settings), copied images, and
 - **The focus guard reads the name of the window in front**, on this PC only. Nothing is recorded except how many
   pauses you had today.
 - **Your calendar link** is stored in the database. Anyone who has it can read your calendar, so treat it like a
-  password. **Your mail password** is kept by the Windows Credential Manager, and only the unread count is read.
+  password. **Your mail password** is kept by the Windows Credential Manager (the Secret Service on Linux), and only the unread count is read.
 - **T3 Code** is read from its server on this PC, and nothing is sent elsewhere. The access token is kept by the
-  Windows Credential Manager.
+  Windows Credential Manager (the Secret Service on Linux).
 - **Paired phones** can read, over the local network only, the titles and projects of the T3 Code agents, the
   Live Activities (kind and progress, no file names), and the system stats with the names of the busiest apps.
   The deck and the shared clipboard stay off until you turn them on.
@@ -483,8 +483,10 @@ The README images come from `screenshots.html`: run `pnpm dev`, then open
 
 - The installers are not code-signed.
 - On GNOME (Wayland), the island cannot be pinned to the top of the screen.
-- Some features are Windows only for now: the live waveform, idle and fullscreen detection, the focus guard, the mail count, T3 Code, the Copilot key,
+- Some features are Windows only for now: the live waveform, idle and fullscreen detection, the focus guard, the Copilot key,
   quick RAM cleaning and launching as administrator.
+- On Linux, the mail count and T3 Code keep their password in the Secret Service (GNOME Keyring or KWallet): without
+  one running, they cannot connect.
 - The launcher indexes apps and a few folders of your profile, not the whole disk.
 - macOS is not supported.
 
