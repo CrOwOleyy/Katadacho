@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/controller.dart';
+import '../app/watcher.dart';
 import '../protocol/katadacho_client.dart';
 import 'deck_view.dart';
 import 'format.dart';
@@ -22,6 +23,30 @@ class HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<HomeView> {
   int _tab = 0;
+
+  /// Whether the phone watches the PC while the app is closed.
+  bool _watching = false;
+
+  @override
+  void initState() {
+    super.initState();
+    isWatching().then((watching) {
+      if (mounted) setState(() => _watching = watching);
+    });
+  }
+
+  Future<void> _toggleWatching() async {
+    String? problem;
+    if (_watching) {
+      await stopWatching();
+    } else {
+      problem = await startWatching();
+    }
+    final watching = await isWatching();
+    if (!mounted) return;
+    setState(() => _watching = watching);
+    if (problem != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem)));
+  }
 
   AppController get controller => widget.controller;
 
@@ -47,7 +72,9 @@ class _HomeViewState extends State<HomeView> {
         ],
       ),
     );
-    if (ok == true) await controller.unpair();
+    if (ok != true) return;
+    if (_watching) await stopWatching();
+    await controller.unpair();
   }
 
   @override
@@ -58,8 +85,12 @@ class _HomeViewState extends State<HomeView> {
         title: Text(controller.pc?.pcName ?? 'Katadacho'),
         actions: [
           PopupMenuButton<String>(
-            onSelected: (_) => _confirmUnpair(context),
-            itemBuilder: (_) => const [PopupMenuItem(value: 'unpair', child: Text('Forget this PC'))],
+            tooltip: 'More',
+            onSelected: (choice) => choice == 'watch' ? _toggleWatching() : _confirmUnpair(context),
+            itemBuilder: (_) => [
+              CheckedPopupMenuItem(value: 'watch', checked: _watching, child: const Text('Notify me when closed')),
+              const PopupMenuItem(value: 'unpair', child: Text('Forget this PC')),
+            ],
           ),
         ],
       ),

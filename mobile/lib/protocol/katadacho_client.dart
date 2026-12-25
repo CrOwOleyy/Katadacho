@@ -39,14 +39,20 @@ class SharedFile {
 
 /// One agent of T3 Code on the PC. [status] is one of the statuses in `docs/phone-protocol.md`.
 class AgentThread {
-  const AgentThread({required this.title, required this.project, required this.status});
+  const AgentThread({this.id = '', this.event = '', required this.title, required this.project, required this.status});
 
   factory AgentThread.fromJson(Map<String, dynamic> json) => AgentThread(
+        id: json['id'] as String? ?? '',
+        event: json['event'] as String? ?? '',
         title: json['title'] as String? ?? '',
         project: json['project'] as String? ?? '',
         status: json['status'] as String? ?? 'idle',
       );
 
+  final String id;
+
+  /// Changes with each request or run of the agent.
+  final String event;
   final String title;
   final String project;
   final String status;
