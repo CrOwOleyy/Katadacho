@@ -7,6 +7,7 @@ import { ipc } from "../../lib/ipc";
 import type { PairingCode } from "../../lib/types/phone";
 import { useSettings } from "../../store/SettingsContext";
 import { formatLastSeen, formatLimit, formatSize } from "./phoneFormat";
+import { PhoneDeckSetting } from "./PhoneDeckSetting";
 import { SettingRow } from "./SettingRow";
 import { SettingSlider } from "./SettingSlider";
 
@@ -172,6 +173,7 @@ export function PhoneSetting() {
             <FolderOpen size={13} />
             Open received files
           </button>
+          <PhoneDeckSetting />
         </>
       )}
 

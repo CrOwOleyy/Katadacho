@@ -65,6 +65,10 @@ class AppController extends ChangeNotifier {
   /// What the PC is busy with. Null until known, or when the PC is too old to tell.
   PcStatus? status;
 
+  /// Buttons of the deck, null until loaded. [deckMessage] says why they are missing.
+  List<DeckButton>? deck;
+  String? deckMessage;
+
   /// Recent CPU and memory use in %, oldest first, for the graphs of the Monitor tab.
   final List<double> cpuHistory = [];
   final List<double> ramHistory = [];
@@ -144,6 +148,35 @@ class AppController extends ChangeNotifier {
   void _remember(List<double> history, double value) {
     history.add(value);
     if (history.length > historyLength) history.removeAt(0);
+  }
+
+  Future<void> loadDeck() async {
+    if (state != LinkState.online) await connect();
+    final client = _client;
+    if (client == null) return;
+    try {
+      deck = await client.deck();
+      deckMessage = null;
+    } on ApiException catch (error) {
+      deck = null;
+      deckMessage = error.status == 403 ? 'Turn the deck on in the settings of your PC, under Phone.' : error.message;
+      if (error.status != 403) await _handleFailure(error);
+    }
+    _changed();
+  }
+
+  /// Presses a button of the deck. Returns the problem, if any, for the screen to show.
+  Future<String?> press(DeckButton button) async {
+    final client = _client;
+    if (client == null) return 'Your PC is not reachable.';
+    try {
+      await client.press(button.id);
+      return null;
+    } on ApiException catch (error) {
+      // The deck changed on the PC (button removed, deck turned off): show the new one.
+      if (error.status == 403 || error.status == 404) await loadDeck();
+      return error.message;
+    }
   }
 
   /// Turns a failure into the right state: a removed phone has to pair again, an unreachable PC is offline.
@@ -300,6 +333,7 @@ class AppController extends ChangeNotifier {
     pc = null;
     inbox = const [];
     status = null;
+    deck = null;
     state = LinkState.unpaired;
     _changed();
   }

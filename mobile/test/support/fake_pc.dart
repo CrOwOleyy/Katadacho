@@ -35,6 +35,10 @@ class FakePc {
   final Map<String, ({String name, List<int> data})> shared = {};
   final List<String> deleted = [];
 
+  /// Buttons of `GET /v1/deck`. Null answers 403, as a PC whose deck is off.
+  List<Map<String, dynamic>>? deck;
+  final List<String> pressed = [];
+
   /// Answer of `GET /v1/status`. Null answers 404, as an older PC does.
   Map<String, dynamic>? status;
 
@@ -102,6 +106,16 @@ class FakePc {
       }
       uploads[name] = data.takeBytes();
       return _json(response, 201, {'name': name, 'size': uploads[name]!.length});
+    }
+    if (path == '/v1/deck' || path.startsWith('/v1/deck/')) {
+      final buttons = deck;
+      if (buttons == null) return _json(response, 403, {'error': 'The deck is turned off on the PC.'});
+      if (request.method == 'GET') return _json(response, 200, {'buttons': buttons});
+      final id = Uri.decodeComponent(path.substring('/v1/deck/'.length));
+      if (!buttons.any((button) => button['id'] == id)) return _json(response, 404, {'error': 'No such button.'});
+      pressed.add(id);
+      response.statusCode = 204;
+      return response.close();
     }
     if (request.method == 'GET' && path == '/v1/status') {
       final answer = status;

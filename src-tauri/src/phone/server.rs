@@ -55,6 +55,25 @@ pub trait Host: Send + Sync + 'static {
     fn t3code(&self) -> BoxFuture<'static, Value>;
     /// CPU, memory, disk, network and GPU, as JSON (see `GET /v1/status`). Blocks while it reads.
     fn system_stats(&self) -> Option<Value>;
+    /// Buttons of the deck, as JSON, or None while it is turned off.
+    fn deck(&self) -> BoxFuture<'static, Option<Value>>;
+    fn press(&self, id: String) -> BoxFuture<'static, Result<(), DeckError>>;
+}
+
+pub enum DeckError {
+    Off,
+    Unknown,
+    Failed(String),
+}
+
+impl From<DeckError> for ApiError {
+    fn from(error: DeckError) -> Self {
+        match error {
+            DeckError::Off => ApiError::new(StatusCode::FORBIDDEN, "The deck is turned off on the PC."),
+            DeckError::Unknown => ApiError::new(StatusCode::NOT_FOUND, "This button is not on the deck anymore."),
+            DeckError::Failed(message) => ApiError(StatusCode::INTERNAL_SERVER_ERROR, message),
+        }
+    }
 }
 
 /// State shared by every request, and by the application commands that drive pairing and sharing.
@@ -124,6 +143,8 @@ pub fn router(shared: Arc<Shared>) -> Router {
         .route("/v1/outbox", get(list_outbox))
         .route("/v1/outbox/{id}", get(download).delete(finish_download))
         .route("/v1/status", get(status))
+        .route("/v1/deck", get(deck))
+        .route("/v1/deck/{id}", post(press))
         .layer(middleware::from_fn_with_state(shared.clone(), authenticate));
     Router::new()
         .route("/v1/ping", get(ping))
@@ -256,6 +277,16 @@ async fn status(State(shared): State<Arc<Shared>>) -> Json<Value> {
     let reader = shared.clone();
     let system = tokio::task::spawn_blocking(move || reader.host.system_stats()).await.ok().flatten();
     Json(json!({ "t3code": shared.host.t3code().await, "activities": shared.activities.snapshot(), "system": system }))
+}
+
+async fn deck(State(shared): State<Arc<Shared>>) -> Result<Json<Value>, ApiError> {
+    let buttons = shared.host.deck().await.ok_or(DeckError::Off)?;
+    Ok(Json(json!({ "buttons": buttons })))
+}
+
+async fn press(State(shared): State<Arc<Shared>>, Path(id): Path<String>) -> Result<StatusCode, ApiError> {
+    shared.host.press(id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// Saves the body of the request as a file, as it arrives. It is never held in memory as a whole.
@@ -444,6 +475,8 @@ mod tests {
         inbox: PathBuf,
         max_bytes: u64,
         received: Arc<Mutex<Vec<(String, String, u64)>>>,
+        deck_on: bool,
+        pressed: Arc<Mutex<Vec<String>>>,
     }
 
     impl Default for FakeHost {
@@ -457,6 +490,8 @@ mod tests {
                 inbox,
                 max_bytes: 1 << 20,
                 received: Arc::new(Mutex::new(Vec::new())),
+                deck_on: false,
+                pressed: Arc::new(Mutex::new(Vec::new())),
             }
         }
     }
@@ -482,6 +517,23 @@ mod tests {
         }
         fn system_stats(&self) -> Option<Value> {
             Some(json!({ "cpu": { "usage": 12.5 } }))
+        }
+        fn deck(&self) -> BoxFuture<'static, Option<Value>> {
+            let on = self.deck_on;
+            Box::pin(async move { on.then(|| json!([{ "id": "media.toggle", "label": "Play / pause", "kind": "action" }])) })
+        }
+        fn press(&self, id: String) -> BoxFuture<'static, Result<(), DeckError>> {
+            let (on, pressed) = (self.deck_on, self.pressed.clone());
+            Box::pin(async move {
+                match (on, id.as_str()) {
+                    (false, _) => Err(DeckError::Off),
+                    (true, "media.toggle") => {
+                        pressed.lock().unwrap().push(id);
+                        Ok(())
+                    }
+                    _ => Err(DeckError::Unknown),
+                }
+            })
         }
         fn authenticate(&self, key: &str) -> Option<Device> {
             let hash = hash_key(key);
@@ -592,6 +644,11 @@ mod tests {
             response.status().as_u16()
         }
 
+        async fn post(&self, path: &str, key: &str) -> u16 {
+            let request = self.client.post(format!("{}{path}", self.base)).header("Authorization", format!("Bearer {key}"));
+            request.send().await.unwrap().status().as_u16()
+        }
+
         /// Pairs a phone the quick way and returns its key.
         async fn paired(&self, device_id: &str) -> String {
             let token = self.shared.token.issue(Instant::now());
@@ -640,6 +697,28 @@ mod tests {
             assert_eq!(server.get("/v1/outbox", None).await.0, 401);
             assert_eq!(server.get("/v1/outbox", Some("nope")).await.0, 401);
             assert_eq!(server.get("/v1/status", None).await.0, 401);
+        });
+    }
+
+    #[test]
+    fn the_deck_works_only_once_turned_on() {
+        run(async {
+            let off = start(FakeHost::default(), Duration::from_secs(5)).await;
+            let key = off.paired("phone-1").await;
+            assert_eq!(off.get("/v1/deck", Some(&key)).await.0, 403);
+            assert_eq!(off.post("/v1/deck/media.toggle", &key).await, 403);
+
+            let host = FakeHost { deck_on: true, ..FakeHost::default() };
+            let pressed = host.pressed.clone();
+            let on = start(host, Duration::from_secs(5)).await;
+            let key = on.paired("phone-1").await;
+            assert_eq!(on.post("/v1/deck/media.toggle", "nope").await, 401);
+            let (status, body) = on.get("/v1/deck", Some(&key)).await;
+            assert_eq!(status, 200, "{body}");
+            assert_eq!(serde_json::from_str::<Value>(&body).unwrap()["buttons"][0]["id"], "media.toggle");
+            assert_eq!(on.post("/v1/deck/media.toggle", &key).await, 204);
+            assert_eq!(on.post("/v1/deck/app.7", &key).await, 404);
+            assert_eq!(*pressed.lock().unwrap(), ["media.toggle"]);
         });
     }
 

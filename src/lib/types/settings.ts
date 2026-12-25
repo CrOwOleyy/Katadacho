@@ -99,7 +99,18 @@ export interface UpdateSettings {
 export interface PhoneSettings {
   enabled: boolean;
   maxFileMb: number;
+  /** Lets paired phones press the buttons of the deck. */
+  deckEnabled: boolean;
+  deckApps: DeckApp[];
 }
+
+export interface DeckApp {
+  name: string;
+  path: string;
+}
+
+/** Same limit as `MAX_DECK_APPS` in `settings.rs`. */
+export const MAX_DECK_APPS = 24;
 
 export type FocusModeId = "work" | "study" | "sleep" | "game";
 

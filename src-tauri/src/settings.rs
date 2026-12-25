@@ -353,11 +353,25 @@ pub struct PhoneSettings {
     pub enabled: bool,
     /// Largest file a phone may send, in megabytes.
     pub max_file_mb: u32,
+    /// Lets paired phones press the buttons of the deck. Off until the user turns it on.
+    pub deck_enabled: bool,
+    /// Apps the deck can start, chosen on this PC.
+    pub deck_apps: Vec<DeckApp>,
+}
+
+/// Most apps on the deck.
+pub const MAX_DECK_APPS: usize = 24;
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckApp {
+    pub name: String,
+    pub path: String,
 }
 
 impl Default for PhoneSettings {
     fn default() -> Self {
-        Self { enabled: false, max_file_mb: 2048 }
+        Self { enabled: false, max_file_mb: 2048, deck_enabled: false, deck_apps: Vec::new() }
     }
 }
 
@@ -512,6 +526,7 @@ impl Settings {
         }
 
         self.phone.max_file_mb = self.phone.max_file_mb.clamp(1, 20_480);
+        self.phone.deck_apps.truncate(MAX_DECK_APPS);
 
         if !crate::launcher::hotkey::CHOICES.contains(&self.hotkeys.launcher.as_str()) {
             self.hotkeys.launcher = crate::launcher::hotkey::DEFAULT_CHOICE.to_string();
@@ -690,6 +705,7 @@ mod phone_tests {
     #[test]
     fn the_phone_link_is_off_by_default() {
         assert!(!Settings::default().phone.enabled);
+        assert!(!Settings::default().phone.deck_enabled);
         let from_old_settings: Settings = serde_json::from_str(r#"{"timer":{"focusMinutes":50}}"#).unwrap();
         assert!(!from_old_settings.phone.enabled);
     }

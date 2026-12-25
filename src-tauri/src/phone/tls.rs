@@ -99,6 +99,12 @@ mod tests {
         fn system_stats(&self) -> Option<serde_json::Value> {
             None
         }
+        fn deck(&self) -> futures_util::future::BoxFuture<'static, Option<serde_json::Value>> {
+            Box::pin(async { None })
+        }
+        fn press(&self, _id: String) -> futures_util::future::BoxFuture<'static, Result<(), super::super::server::DeckError>> {
+            Box::pin(async { Err(super::super::server::DeckError::Off) })
+        }
     }
 
     fn run<F: std::future::Future>(future: F) -> F::Output {

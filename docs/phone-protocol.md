@@ -125,6 +125,26 @@ Read only. The phone asks for it while its app is open, every few seconds:
 
 Older PCs answer `404`: the phone then shows no status.
 
+### `GET /v1/deck`: buttons the phone can press
+
+Off until the user turns the deck on in the settings of the PC: until then it answers `403`. Otherwise:
+
+```json
+{ "buttons": [
+  { "id": "media.toggle", "label": "Play / pause", "kind": "action", "icon": null },
+  { "id": "app.0", "label": "Spotify", "kind": "app", "icon": "<PNG in base64>" }
+] }
+```
+
+Built-in ids: `media.previous`, `media.toggle`, `media.next`, `volume.down`, `volume.mute`, `volume.up`,
+`pc.lock`. Apps are `app.<n>`, in the order the user put them on the PC. The phone never sends a path or a
+command: the PC only runs what is behind an id it lists.
+
+### `POST /v1/deck/{id}`
+
+Presses a button. Answers `204`, `403` when the deck is off, `404` for an id the deck does not list (anymore),
+or `500` with the error of the PC.
+
 ## Limits
 
 - File size: 2 GiB by default, adjustable in settings.
