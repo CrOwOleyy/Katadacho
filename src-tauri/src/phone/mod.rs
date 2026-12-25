@@ -108,6 +108,8 @@ struct TauriHost {
     app: AppHandle,
     pc_id: String,
     pc_name: String,
+    /// Opened at the first request, so nothing is read while no phone looks.
+    sampler: Mutex<Option<crate::telemetry::collector::Sampler>>,
 }
 
 impl TauriHost {
@@ -117,6 +119,14 @@ impl TauriHost {
 }
 
 impl Host for TauriHost {
+    fn system_stats(&self) -> Option<serde_json::Value> {
+        let mut sampler = self.sampler.lock().unwrap_or_else(|e| e.into_inner());
+        if sampler.is_none() {
+            *sampler = crate::telemetry::collector::Sampler::open().ok();
+        }
+        sampler.as_mut().map(|sampler| serde_json::to_value(sampler.read()).unwrap_or_default())
+    }
+
     fn t3code(&self) -> futures_util::future::BoxFuture<'static, serde_json::Value> {
         let app = self.app.clone();
         Box::pin(async move {
@@ -202,6 +212,7 @@ fn start_server(app: &AppHandle) -> Result<(), String> {
         app: app.clone(),
         pc_id: identity.id.clone(),
         pc_name: pc_name(),
+        sampler: Mutex::new(None),
     };
     let activities = app.state::<crate::activities::LiveActivities>().inner().clone();
     let shared = Arc::new(Shared::new(Box::new(host), activities));

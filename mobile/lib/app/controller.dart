@@ -64,6 +64,11 @@ class AppController extends ChangeNotifier {
 
   /// What the PC is busy with. Null until known, or when the PC is too old to tell.
   PcStatus? status;
+
+  /// Recent CPU and memory use in %, oldest first, for the graphs of the Monitor tab.
+  final List<double> cpuHistory = [];
+  final List<double> ramHistory = [];
+  static const historyLength = 40;
   final List<Transfer> transfers = [];
 
   KatadachoClient? _client;
@@ -125,11 +130,20 @@ class AppController extends ChangeNotifier {
     try {
       inbox = await client.outbox();
       status = await client.status();
+      if (status?.system case final system?) {
+        _remember(cpuHistory, system.cpu);
+        _remember(ramHistory, system.ramPercent);
+      }
       message = null;
     } on ApiException catch (error) {
       await _handleFailure(error);
     }
     _changed();
+  }
+
+  void _remember(List<double> history, double value) {
+    history.add(value);
+    if (history.length > historyLength) history.removeAt(0);
   }
 
   /// Turns a failure into the right state: a removed phone has to pair again, an unreachable PC is offline.

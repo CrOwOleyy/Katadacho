@@ -76,9 +76,84 @@ class PcActivity {
   }
 }
 
+double _number(Object? value) => (value as num?)?.toDouble() ?? 0;
+
+/// One app or group of processes on the PC, among the busiest.
+typedef PcProcess = ({String name, double cpu, double memoryMb, int count});
+
+/// What the Dashboard tab of the island shows. Rates are in MB/s, sizes in GB unless named otherwise.
+class SystemStats {
+  const SystemStats({
+    required this.cpu,
+    required this.cpuGhz,
+    this.cpuTemperature,
+    required this.ramUsedGb,
+    required this.ramTotalGb,
+    required this.ramPercent,
+    required this.diskUsedGb,
+    required this.diskTotalGb,
+    required this.diskRead,
+    required this.diskWrite,
+    required this.download,
+    required this.upload,
+    this.gpuName,
+    this.gpuUsage,
+    this.vramUsedMb,
+    this.vramTotalMb,
+    this.processes = const [],
+  });
+
+  factory SystemStats.fromJson(Map<String, dynamic> json) {
+    Map<String, dynamic> part(String name) => json[name] as Map<String, dynamic>? ?? const {};
+    final (cpu, memory, disk, network) = (part('cpu'), part('memory'), part('disk'), part('network'));
+    final gpu = json['gpu'] as Map<String, dynamic>?;
+    return SystemStats(
+      cpu: _number(cpu['usage']),
+      cpuGhz: _number(cpu['frequencyGhz']),
+      cpuTemperature: (cpu['temperatureC'] as num?)?.toDouble(),
+      ramUsedGb: _number(memory['usedGb']),
+      ramTotalGb: _number(memory['totalGb']),
+      ramPercent: _number(memory['percent']),
+      diskUsedGb: _number(disk['usedGb']),
+      diskTotalGb: _number(disk['totalGb']),
+      diskRead: _number(disk['readMbS']),
+      diskWrite: _number(disk['writeMbS']),
+      download: _number(network['downloadMbS']),
+      upload: _number(network['uploadMbS']),
+      gpuName: gpu?['name'] as String?,
+      gpuUsage: gpu == null ? null : _number(gpu['usage']),
+      vramUsedMb: gpu == null ? null : _number(gpu['vramUsedMb']),
+      vramTotalMb: gpu == null ? null : _number(gpu['vramTotalMb']),
+      processes: [
+        for (final item in json['processes'] as List<dynamic>? ?? const [])
+          if (item case final Map<String, dynamic> p)
+            (name: p['name'] as String? ?? '', cpu: _number(p['cpu']), memoryMb: _number(p['memoryMb']), count: p['count'] as int? ?? 1)
+      ],
+    );
+  }
+
+  final double cpu;
+  final double cpuGhz;
+  final double? cpuTemperature;
+  final double ramUsedGb;
+  final double ramTotalGb;
+  final double ramPercent;
+  final double diskUsedGb;
+  final double diskTotalGb;
+  final double diskRead;
+  final double diskWrite;
+  final double download;
+  final double upload;
+  final String? gpuName;
+  final double? gpuUsage;
+  final double? vramUsedMb;
+  final double? vramTotalMb;
+  final List<PcProcess> processes;
+}
+
 /// What the PC is busy with, from `GET /v1/status`.
 class PcStatus {
-  const PcStatus({required this.t3State, this.t3Error, this.threads = const [], this.activities = const []});
+  const PcStatus({required this.t3State, this.t3Error, this.threads = const [], this.activities = const [], this.system});
 
   factory PcStatus.fromJson(Map<String, dynamic> json) {
     final t3 = json['t3code'] as Map<String, dynamic>? ?? const {};
@@ -89,6 +164,7 @@ class PcStatus {
       activities: [
         for (final item in json['activities'] as List<dynamic>? ?? const []) PcActivity.fromJson(item as Map<String, dynamic>)
       ],
+      system: switch (json['system']) { final Map<String, dynamic> system => SystemStats.fromJson(system), _ => null },
     );
   }
 
@@ -97,6 +173,9 @@ class PcStatus {
   final String? t3Error;
   final List<AgentThread> threads;
   final List<PcActivity> activities;
+
+  /// Null when the PC cannot read it, or is too old to send it.
+  final SystemStats? system;
 }
 
 class PairResult {
