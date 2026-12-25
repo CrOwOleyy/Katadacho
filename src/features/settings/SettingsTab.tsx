@@ -73,6 +73,16 @@ export function SettingsTab({ studio, onStudio }: SettingsTabProps) {
               onChange={(openDelayMs) => update((s) => ({ ...s, animations: { ...s.animations, openDelayMs } }))}
             />
             <SettingSlider
+              label="Reveal delay"
+              description="Hover time on the hidden line before the island comes back."
+              value={animations.revealDelayMs}
+              min={0}
+              max={2000}
+              step={50}
+              format={ms}
+              onChange={(revealDelayMs) => update((s) => ({ ...s, animations: { ...s.animations, revealDelayMs } }))}
+            />
+            <SettingSlider
               label="Close delay"
               description="Wait after the pointer leaves the menu."
               value={animations.closeDelayMs}

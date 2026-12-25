@@ -26,7 +26,7 @@ export const FALLBACK: Settings = {
     sleep: { minutes: 0, blockDistractions: false, onlyClaude: true, keepMusic: false },
     game: { minutes: 0, blockDistractions: false, onlyClaude: true, keepMusic: true },
   },
-  animations: { enabled: true, speed: 1, openDelayMs: 300, closeDelayMs: 450, tabTransitionMs: 140 },
+  animations: { enabled: true, speed: 1, openDelayMs: 300, revealDelayMs: 250, closeDelayMs: 450, tabTransitionMs: 140 },
   island: {
     autoHideSeconds: 15, showMediaInPill: true, hideInFullscreen: true, showLyrics: false, lyricsSpotifyOnly: false,
     liveActivities: true, watchDownloads: false, watchBuildsAndInstalls: false,
