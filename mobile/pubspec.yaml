@@ -41,6 +41,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   nsd: ^5.0.1
   crypto: ^3.0.8
+  flutter_foreground_task: ^11.0.3
+  flutter_local_notifications: ^23.2.0
 
 dev_dependencies:
   flutter_test:
