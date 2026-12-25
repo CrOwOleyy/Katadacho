@@ -1,6 +1,7 @@
-//! Secrets of the user, kept by the Windows Credential Manager. `service` names what the secret is for.
+//! Secrets of the user, kept by the Windows Credential Manager, or on Linux by the Secret Service (GNOME Keyring,
+//! KWallet). `service` names what the secret is for.
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod system {
     fn entry(service: &str, account: &str) -> Result<keyring::Entry, String> {
         keyring::Entry::new(service, account).map_err(|e| e.to_string())
@@ -22,10 +23,9 @@ mod system {
     }
 }
 
-// shortcut: Windows only, add the Secret Service backend of `keyring` when Linux gets these features.
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 mod system {
-    const UNAVAILABLE: &str = "This is only available on Windows for now.";
+    const UNAVAILABLE: &str = "Passwords cannot be kept on this system yet.";
 
     pub fn save(_service: &str, _account: &str, _secret: &str) -> Result<(), String> {
         Err(UNAVAILABLE.to_string())
