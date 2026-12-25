@@ -10,6 +10,7 @@ import '../data/pc_locator.dart';
 import '../protocol/katadacho_client.dart';
 import 'controller.dart';
 import 'news.dart';
+import 'widget.dart';
 
 /// How often the PC is asked while the app is closed.
 const _every = Duration(seconds: 15);
@@ -101,24 +102,14 @@ class _PcWatcher extends TaskHandler {
       _status = status;
       _files = _controller.inbox;
     }
-    await FlutterForegroundTask.updateService(notificationTitle: _controller.pc?.pcName ?? 'Katadacho', notificationText: _summary());
-  }
-
-  String _summary() {
-    final status = _controller.status;
-    if (_controller.state != LinkState.online || status == null) return 'Looking for your PC...';
-    final working = status.threads.where((thread) => thread.status == 'working').length;
-    return [
-      if (status.system case final system?) 'CPU ${system.cpu.round()} %, memory ${system.ramPercent.round()} %',
-      if (working > 0) '$working ${working == 1 ? 'agent' : 'agents'} working',
-      if (status.activities.isNotEmpty) '${status.activities.length} in progress',
-    ].join(', ').ifEmpty('Connected');
+    final summary = summaryOf(pcName: _controller.pc?.pcName, online: _controller.state == LinkState.online, status: status);
+    await FlutterForegroundTask.updateService(
+      notificationTitle: summary.title,
+      notificationText: summary.agents.isEmpty ? summary.line : '${summary.line}. ${summary.agents}',
+    );
+    await publishWidget(summary);
   }
 
   @override
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async => _controller.dispose();
-}
-
-extension on String {
-  String ifEmpty(String other) => isEmpty ? other : this;
 }
