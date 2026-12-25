@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.katadacho.katadacho_mobile"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs the APIs of Android 37 to compile. The app still runs on older phones.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
