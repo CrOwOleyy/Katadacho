@@ -21,7 +21,7 @@
     "@tauri-apps/plugin-opener": "~2.7.3",
     "ical.js": "~2.2.1",
     "lucide-react": "^1.94.0",
-    "motion": "^14.14.0",
+    "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
